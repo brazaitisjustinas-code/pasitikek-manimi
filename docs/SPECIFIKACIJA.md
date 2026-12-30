@@ -23,13 +23,13 @@
 | 3. BATNA, gebėjimai, rinkos įvykiai | 3. BATNA, gebėjimai, rinkos įvykiai |
 | 4. Informacijos birža | 4. Atlyginimo derybos |
 | 5. Sutartys, užstatai, draudimas, koalicijos | 5. Informacijos birža |
-| 6. Paskutinės derybos | 6. Sutartys ir draudimas |
+| 6. Kiek vertas tavo žodis? | 6. Sutartys ir draudimas |
 | | 7. Trijų žmonių derybos, bendravimo stiliai |
 | | 8. Aukcionai |
 | | 9. Paskolos |
 | | 10. Verslo dalys |
 | | 11. Slapti susitarimai ir tarpininkai |
-| | 12. Paskutinės derybos |
+| | 12. Kiek vertas tavo žodis? |
 
 45 minučių režime aukcionai, paskolos tarp žaidėjų, verslo dalys, tarpininkavimas, kainos ir atlyginimo derybos bei užsakovų stiliai iš pradžių išjungti, kad užtektų laiko. Mokytojas (-a) gali juos įjungti nustatymuose.
 
@@ -52,3 +52,8 @@
 ## Kad niekas neliktų nuošalyje
 
 Garantuota alternatyva, partnerio paieška vienu mygtuku, mokytojo grupavimas, trijų žmonių projektai nelyginiam skaičiui, bankas, jokio iškritimo iš žaidimo. Neatsakius laikoma, kad žaidėjas bendradarbiavo. Neigiamų įvertinimų nėra. Žaidimas ir mokytojo skydas primena, kad išdavystė – tik žaidimo ėjimas.
+
+## Žaidimo pabaiga ir likęs žaidėjas
+
+- **Pabaiga slepiama.** Telefonai ir projektorius negauna raundų skaičiaus (jo nėra ir siunčiamuose duomenyse), todėl niekas nežino, kuris raundas paskutinis. Skaičių mato tik mokytojas (-a). Paskutinį raundą pirktas verslas įskaitomas bent už sumokėtą kainą, o nesuėjusi paskola – į abiejų rezultatus, be reputacijos nuostolio.
+- **Antras sandoris.** Jei be partnerio liko vienintelis žaidėjas, jis gali siūlyti antrą sandorį jau susitarusiam žaidėjui (tik dviejų žmonių projektas, tik oficiali sutartis, ne daugiau kaip du sandoriai per raundą). Mokytojo mygtukas „Sudaryti grupes“ partnerį parenka pats.

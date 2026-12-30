@@ -128,7 +128,7 @@ const TH: Record<string, RoundTheme> = {
   batna: { title: 'Planas B', intro: 'Alternatyvos skiriasi. Kas gali sau leisti atsisakyti – tas stipresnis.', topics: ['batna', 'derybos'], concept: 'BATNA ir alternatyvieji kaštai', rules: ['Atrakinti specialieji gebėjimai', 'Rinką veikia įvykiai'] },
   infoinv: { title: 'Kas žino daugiau?', intro: 'Atsidaro „Informacijos birža“. Pirk faktus, parduok faktus ir tikrink blefus.', topics: ['informacija', 'investavimas'], concept: 'Informacijos asimetrija', rules: ['Atidaryta „Informacijos birža“', 'Informaciją galima perparduoti'] },
   contract: { title: 'Pasirašyta ir antspauduota', intro: 'Dabar pažadą gali paversti sutartimi – bet už tai reikės sumokėti.', topics: ['sutartys', 'koalicijos', 'rizika'], concept: 'Sutartys, užstatai ir koalicijos', rules: ['Oficialios sutartys, užstatai, garantai ir draudimas', 'Daugiau trijų žmonių projektų'] },
-  finale: { title: 'Paskutinis žodis', intro: 'Paskutinės derybos. Kiek dabar vertas tavo pažadas?', topics: ['etika', 'pasitikejimas', 'finansai'], concept: 'Reputacijos vertė', rules: ['Galioja visos taisyklės'] },
+  finale: { title: 'Kiek vertas tavo žodis?', intro: 'Galioja visos taisyklės. Kiek dabar vertas tavo pažadas?', topics: ['etika', 'pasitikejimas', 'finansai'], concept: 'Reputacijos vertė', rules: ['Galioja visos taisyklės'] },
   salary: { title: 'Kiek vertas tavo darbas?', intro: 'Darbdaviai ieško darbuotojų, darbuotojai – gero atlyginimo. Kiekvienas žino tik savo ribas.', topics: ['atlyginimas', 'batna'], concept: 'Atlyginimo derybos', rules: ['Darbdavio ir darbuotojo kortelės', 'Fiksuotas atlyginimas ir priedas'] },
   info: { title: 'Kas žino daugiau?', intro: 'Atsidaro „Informacijos birža“. Pirk faktus, parduok faktus ir tikrink blefus.', topics: ['informacija', 'derybos'], concept: 'Informacijos asimetrija', rules: ['Atidaryta „Informacijos birža“'] },
   insure: { title: 'Pasirašyta ir antspauduota', intro: 'Sutartys, užstatai, garantai ir draudimas. Saugumas turi kainą.', topics: ['sutartys', 'rizika'], concept: 'Sutartys ir draudimas', rules: ['Oficialios sutartys, užstatai, garantai', 'Draudimas nuo verslo nesėkmės'] },
@@ -139,6 +139,7 @@ const TH: Record<string, RoundTheme> = {
   secret: { title: 'Už uždarų durų', intro: 'Tarpininkai, slapti susitarimai ir pažadai, kurių niekas netikrina.', topics: ['etika', 'informacija', 'koalicijos'], concept: 'Tarpininkavimas ir slapti susitarimai', rules: ['Komisiniai tarpininkams'] },
 };
 export const THEMES = { short: ['trust', 'profit', 'batna', 'infoinv', 'contract', 'finale'], long: ['trust', 'price', 'batna', 'salary', 'info', 'insure', 'coalition', 'auction', 'loan', 'equity', 'secret', 'finale'] };
-export const theme = (mode: 'short' | 'long', round: number, total: number): RoundTheme => {
-  const l = THEMES[mode]; return TH[round >= total ? 'finale' : l[Math.min(round, l.length - 1) - 1] ?? 'trust'];
+/** Tema priklauso tik nuo raundo numerio, todėl neišduoda, kuris raundas paskutinis. */
+export const theme = (mode: 'short' | 'long', round: number): RoundTheme => {
+  const l = THEMES[mode]; return TH[l[Math.min(round, l.length) - 1] ?? 'trust'];
 };

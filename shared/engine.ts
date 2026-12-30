@@ -18,6 +18,16 @@ const int = (v: any, lo: number, hi: number, name = 'Suma'): number => {
 export const TIP_SEC = 25;
 export const pairKey = (a: string, b: string) => [a, b].sort().join('|');
 
+/** Greita būsenos kopija atšaukimui. Žurnalo įrašai ir praėjusių raundų užbaigti objektai niekada nebekeičiami, todėl jie neklonuojami (tai tikrina testas). */
+export function isSettled(k: string, x: any, round: number): boolean {
+  switch (k) { case 'offers': case 'sides': return x.round < round && x.status !== 'open'; case 'projects': case 'listings': return x.round < round; case 'auctions': return x.round < round && x.done; case 'docs': return true; default: return false; }
+}
+function snapshot(s: GameState): GameState {
+  const { ledger, repLog, ...rest } = s; const keep: Record<string, Record<string, unknown>> = {}, live: Record<string, unknown> = { ...rest };
+  for (const k of ['offers', 'sides', 'projects', 'listings', 'auctions', 'docs'] as const) { const cur: Record<string, unknown> = {}; for (const id in s[k]) if (!isSettled(k, s[k][id], s.round)) cur[id] = s[k][id]; keep[k] = { ...s[k] }; live[k] = cur; }
+  const c = structuredClone(live) as unknown as GameState; for (const k in keep) (c as any)[k] = Object.assign(keep[k], (c as any)[k]); c.ledger = ledger.slice(); c.repLog = repLog.slice(); return c;
+}
+
 export class Game {
   s: GameState;
   /** Atominiai veiksmai: įvykus netikėtai klaidai būsena grąžinama į ankstesnę. */
@@ -80,6 +90,10 @@ export class Game {
 
   // ——— Turto vertė ———
   assetValue(a: Asset): number {
+    // Pabaigos niekas nežino, todėl paskutinį raundą pirktas verslas įskaitomas bent už sumokėtą kainą.
+    const f = (this.s.phase === 'final' || this.s.phase === 'reflection') && a.active && a.bought === this.s.round ? Math.min(a.ref, sum(a.owners.map(o => o.cost))) : 0; return Math.max(f, this.marketValue(a));
+  }
+  private marketValue(a: Asset): number {
     if (!a.active) return 0;
     if (a.kind === 'fixed') return Math.round(a.ref * ((a.term! - a.paid) / a.term!) * .9);
     if (a.kind === 'alternative') return Math.round(a.ref * .95 * a.valueIdx);
@@ -98,7 +112,12 @@ export class Game {
   ranking() { const v = new Map(this.active.map(p => [p.id, this.nw(p.id)])); return this.active.map(p => p.id).sort((a, b) => v.get(b)! - v.get(a)! || a.localeCompare(b)); }
 
   hasPrimary(id: string) { return Object.values(this.s.deals).some(d => d.round === this.s.round && d.parties.includes(id)) || Object.values(this.s.trades).some(t => t.round === this.s.round && (t.payerId === id || t.sellerId === id)); }
-  myDeal(id: string): Deal | undefined { return Object.values(this.s.deals).find(d => d.round === this.s.round && d.parties.includes(id)); }
+  dealCount(id: string) { return Object.values(this.s.deals).filter(d => d.round === this.s.round && d.parties.includes(id)).length + Object.values(this.s.trades).filter(t => t.round === this.s.round && (t.payerId === id || t.sellerId === id)).length; }
+  /** Vienintelis be partnerio likęs žaidėjas. Jam leidžiama siūlyti antrą sandorį jau susitarusiam žaidėjui. */
+  lone(): string | null { let r: string | null = null; const busy = new Set([...Object.values(this.s.deals).filter(d => d.round === this.s.round).flatMap(d => d.parties), ...Object.values(this.s.trades).filter(t => t.round === this.s.round).flatMap(t => [t.payerId, t.sellerId])]); if (!busy.size) return null; for (const p of this.active) if (!busy.has(p.id) && !p.altAccepted && p.connected) { if (r) return null; r = p.id; } return r; }
+  isSecond(parties: string[]) { return parties.some(p => this.hasPrimary(p)); }
+  /** Žodinis sandoris pirmas: dėl jo reikia slapto sprendimo. */
+  myDeal(id: string): Deal | undefined { const l = Object.values(this.s.deals).filter(d => d.round === this.s.round && d.parties.includes(id)); return l.find(d => !d.terms.contract) ?? l[0]; }
   coopBefore(a: string, b: string) { return Object.values(this.s.deals).some(d => d.status === 'settled' && d.parties.includes(a) && d.parties.includes(b) && !d.result!.betrayers.includes(a) && !d.result!.betrayers.includes(b)); }
   decisions(id: string) {
     return Object.values(this.s.deals).filter(d => d.status === 'settled' && d.parties.includes(id)).sort((a, b) => b.round - a.round)
@@ -183,7 +202,7 @@ export class Game {
     if (pr >= .3 && this.nw(p.id) < median(this.active.map(x => this.nw(x.id))) * .65) this.makeProject(p.id, { risk: up, extra: 'Verslo inkubatoriaus parama' });
   }
   dealListings() {
-    const s = this.s; if (!this.on('invest')) return; const n = this.active.length, left = s.settings.rounds - s.round; if (left < 1) return;
+    const s = this.s; if (!this.on('invest')) return; const n = this.active.length, left = Math.max(2, s.settings.rounds - s.round);
     const extra = this.evs().some(e => e.extra); const long = s.settings.mode === 'long';
     const kinds = this.shuffle(INVESTMENTS.filter(t => left >= 2 || t.kind !== 'variable')); const chosen: InvTpl[] = [];
     for (const t of kinds) { if (chosen.length >= (extra ? 5 : 4)) break; if (chosen.filter(c => c.kind === t.kind).length < 2 && !chosen.some(c => c.sector === t.sector)) chosen.push(t); }
@@ -194,11 +213,11 @@ export class Game {
     });
   }
   dealAuctions(now: number) {
-    const s = this.s; if (!this.on('auctions') || s.settings.rounds - s.round < 2) return; const first = s.round === UNLOCK[s.settings.mode].auctions; const n = this.active.length;
+    const s = this.s; if (!this.on('auctions')) return; const first = s.round === UNLOCK[s.settings.mode].auctions; const n = this.active.length;
     const cnt = first ? Math.max(2, Math.round(n / 6)) : Math.max(1, Math.round(n / 14)); const lots = this.shuffle(LOTS); const neg = s.endsAt! - now;
     for (let i = 0; i < Math.min(cnt, lots.length); i++) {
-      const t = lots[i], id = this.uid('u'), left = s.settings.rounds - s.round; const inc = r10(t.income * this.scale() * (s.settings.mode === 'long' ? 1 : 1.2));
-      const term = t.term ? Math.min(t.term, left) : null;
+      const t = lots[i], id = this.uid('u'), inc = r10(t.income * this.scale() * (s.settings.mode === 'long' ? 1 : 1.2));
+      const term = t.term ?? null;
       const a: Auction = { id, type: i % 2 ? 'sealed' : 'open', tpl: t.id, name: t.title, sector: t.sector, income: inc, term, ref: t.cost, start: r10(t.cost * .3), quality: Math.round((.85 + this.rnd() * .3) * 100) / 100, kind: t.kind, risk: t.risk, bids: [], endsAt: now + Math.round(neg * (first ? .55 + .1 * (i >> 1) : .6)), done: false, round: s.round };
       s.auctions[id] = a;
     }
@@ -280,7 +299,7 @@ export class Game {
     const s = this.s;
     for (const l of Object.values(s.loans)) {
       if (l.status !== 'active' && l.status !== 'overdue') continue; if (!final && l.dueRound > s.round) continue;
-      const c = this.cash(l.borrowerId); this.payLoan(l, l.status === 'overdue' && !final ? Math.max(0, c - 100) : c, now); if (l.left <= 0) { this.note(l.borrowerId, 'info', 'Paskola grąžinta', [`Automatiškai nurašyta ${eur(l.due)}.`]); continue; }
+      const c = this.cash(l.borrowerId); this.payLoan(l, l.status === 'overdue' && !final ? Math.max(0, c - 100) : c, now); if (l.left <= 0) { this.note(l.borrowerId, 'info', 'Paskola grąžinta', [`Automatiškai nurašyta ${eur(l.due)}.`]); continue; } if (final && l.dueRound > s.round) continue; // Terminas dar nesuėjo, todėl skola tik įskaitoma į rezultatą.
       const a = l.collateral ? s.assets[l.collateral] : null; const pct = a?.active ? this.shareOf(a, l.borrowerId) : 0;
       if (a && pct && l.lenderId !== 'bank') { const val = Math.round(this.assetValue(a) * pct / 100); this.moveShare(a, l.borrowerId, l.lenderId, pct, Math.min(val, l.left)); l.left = 0; l.status = 'defaulted'; this.note(l.lenderId, 'info', 'Perimtas įkeistas turtas', [`Paskola negrąžinta, todėl gavai ${pct} % verslo „${a.name}“.`]); this.note(l.borrowerId, 'warn', 'Įkeistas turtas perimtas', [`Skolos grąžinti nepavyko, todėl „${a.name}“ dalis atiteko skolintojui.`]); this.rep(l.borrowerId, BAL.repDefault / 2, 'Negrąžinta paskola, perimtas įkeistas turtas'); continue; }
       if (l.status === 'active') { l.status = 'overdue'; this.rep(l.borrowerId, BAL.repDefault, 'Laiku negrąžinta paskola'); this.note(l.borrowerId, 'warn', 'Vėluojanti paskola', [`Liko grąžinti ${eur(l.left)}. Kitą raundą suma bus nurašyta automatiškai.`]); if (l.lenderId !== 'bank') this.note(l.lenderId, 'warn', 'Paskola vėluoja', [`${s.players[l.borrowerId].alias} dar skolingas (-a) ${eur(l.left)}.`]); }
@@ -326,9 +345,12 @@ export class Game {
   }
   checkParties(pr: Project, parties: string[]) {
     const s = this.s; if (new Set(parties).size !== parties.length || parties.length !== pr.n) bad(`Šiam projektui reikia ${pr.n} skirtingų dalyvių.`); if (!parties.includes(pr.ownerId)) bad('Sandoryje turi dalyvauti projekto savininkas.');
-    for (const p of parties) { const q = this.P(p); if (q.rep < pr.minRep) bad(`Šiam projektui reikia bent ${pr.minRep} reputacijos taškų. ${q.alias} jų dar neturi.`); if (this.hasPrimary(p)) bad(`${q.alias} šį raundą jau turi sandorį.`); }
-    const g = s.groups; if (Object.keys(g).length && new Set(parties.map(p => g[p])).size > 1) bad('Šį raundą partnerius paskyrė mokytojas. Derėkis su savo grupe.');
+    for (const p of parties) { const q = this.P(p); if (q.rep < pr.minRep) bad(`Šiam projektui reikia bent ${pr.minRep} reputacijos taškų. ${q.alias} jų dar neturi.`);
+      if (this.hasPrimary(p) && !(parties.length === 2 && this.dealCount(p) === 1 && parties.includes(this.lone() ?? ''))) bad(`${q.alias} šį raundą jau turi sandorį.`); }
+    const g = s.groups; if (this.isSecond(parties)) return; if (Object.keys(g).length && new Set(parties.map(p => g[p])).size > 1) bad('Šį raundą partnerius paskyrė mokytojas. Derėkis su savo grupe.');
   }
+  /** Antras sandoris visada sudaromas su oficialia sutartimi: slaptas sprendimas per raundą būna tik vienas. */
+  termsFor(pr: Project, parties: string[], x: any): Terms { const t = this.cleanTerms(pr, parties, x); if (this.isSecond(parties)) { t.contract = true; t.deposit = 0; t.guarantor = null; if (parties.includes(x?.contractPayer)) t.contractPayer = x.contractPayer; } return t; }
   needNeg() { if (this.s.phase !== 'negotiate') bad('Šį veiksmą galima atlikti tik derybų metu.'); if (this.s.pausedAt) bad('Žaidimas pristabdytas.'); }
   offer(id: string): Offer { const o = this.s.offers[id]; if (!o) bad('Pasiūlymas nerastas.'); if (o.status !== 'open') bad('Šis pasiūlymas nebegalioja.'); return o; }
   makeOffer(pid: string, pr: Project, parties: string[], terms: Terms, now: number, insure = false, auto = false): Offer {
@@ -339,7 +361,7 @@ export class Game {
   closeOffer(o: Offer, st: Offer['status'], note: string, by?: string) { o.status = st; o.closeNote = note; if (by) o.closedBy = by; }
   tryActivate(o: Offer, now: number) {
     if (!this.signers(o).every(p => o.accepted[p])) return null; const s = this.s, pr = this.proj(o.projectId), t = o.terms;
-    if (pr.used) bad('Šis projektas jau panaudotas.'); this.checkParties(pr, o.parties);
+    if (pr.used) bad('Šis projektas jau panaudotas.'); this.checkParties(pr, o.parties); if (this.isSecond(o.parties) && !t.contract) bad('Antram sandoriui būtina oficiali sutartis. Atnaujinkite pasiūlymą.'); const had = o.parties.filter(p => this.hasPrimary(p));
     const c = Object.fromEntries(o.parties.map(p => [p, this.costs(o, p, !!o.insure[p])]));
     for (const p of o.parties) if (this.cash(p) < c[p].total) bad(p === o.lastBy ? 'Tau nepakanka laisvų pinigų.' : `${s.players[p].alias} šiuo metu neturi pakankamai laisvų pinigų.`);
     if (t.guarantor && this.cash(t.guarantor.id) < t.guarantor.amount) bad('Garantui nepakanka laisvų pinigų.');
@@ -355,7 +377,7 @@ export class Game {
     if (t.contract && o.lawyerId && s.players[o.lawyerId]?.uses > 0) { const l = s.players[o.lawyerId]; l.uses--; l.stats.abilityUsed++; this.note(l.id, 'ability', 'Gebėjimas panaudotas', ['Sutarties mokestis sumažintas.']); }
     let sm = 1; if (pr.style) { const sh = Object.values(t.shares); const st = pr.style;
       if (st === 'rastas') sm = t.contract ? 1.1 : .85; if (st === 'rysys') sm = o.parties.every((a, i) => o.parties.slice(i + 1).every(b => this.coopBefore(a, b))) ? 1.15 : .9; if (st === 'lygybe') sm = Math.max(...sh) - Math.min(...sh) <= 10 ? 1.1 : .9; if (st === 'uzuomina') sm = o.counters > 0 ? 1.1 : .9; if (st === 'greitis') sm = now <= s.phaseStart + (s.endsAt! - s.phaseStart) / 2 ? 1.15 : .9; }
-    const d: Deal = { id: did, offerId: o.id, projectId: pr.id, round: s.round, parties: [...o.parties], terms: t, insured: o.parties.filter(p => c[p].ins > 0), fee, feeShare, choices: {}, auto: {}, status: 'active', signedAt: now, styleMult: sm, alts: Object.fromEntries(o.parties.map(p => [p, s.players[p].alt.amount])) }; s.deals[did] = d;
+    const d: Deal = { id: did, offerId: o.id, projectId: pr.id, round: s.round, parties: [...o.parties], terms: t, insured: o.parties.filter(p => c[p].ins > 0), fee, feeShare, choices: {}, auto: {}, status: 'active', signedAt: now, styleMult: sm, alts: Object.fromEntries(o.parties.map(p => [p, had.includes(p) ? 0 : s.players[p].alt.amount])) }; s.deals[did] = d;
     this.closeOffer(o, 'signed', 'Pasirašyta'); pr.used = true; if (pr.choiceGroup) Object.values(s.projects).forEach(x => { if (x.choiceGroup === pr.choiceGroup) x.used = true; }); this.lockPrimary(o.parties, pr.id);
     for (const b of s.brokerPairs) if (b.round === s.round && o.parties.includes(b.a) && o.parties.includes(b.b)) { const amt = clamp(r10(pr.profit * .15), 100, 250); this.post('reward', 'Tarpininko komisinis atlyginimas', [['c:' + b.by, amt], ['w:rewards', -amt]], now, did); s.players[b.by].stats.brokerEarned += amt; b.round = -1; this.note(b.by, 'ability', 'Sandoris pavyko', [`Tavo suvesti partneriai pasirašė sutartį. Gavai ${eur(amt)}.`]); }
     o.parties.forEach(p => this.note(p, 'signed', 'Sandoris pasirašytas', [title, t.contract ? 'Oficiali sutartis: pelnas bus padalytas automatiškai.' : 'Žodinis susitarimas: apsispręsi derybų pabaigoje.']));
@@ -484,7 +506,7 @@ export class Game {
   // ——— Projektoriaus patarimai ———
   tipDeck(): string[] {
     const s = this.s; if (s.tips.topic) return TIPS.filter(t => t.topic === s.tips.topic).map(t => t.id); if (s.phase === 'lobby' || s.phase === 'tutorial') return TIPS.filter(t => t.topic === 'pasitikejimas').map(t => t.id); if (s.phase === 'midbreak' || s.phase === 'final' || s.phase === 'reflection') return TIPS.filter(t => t.cat === 'PAGALVOK').map(t => t.id);
-    const th = theme(s.settings.mode, Math.max(1, s.round), s.settings.ending === 'fixed' ? s.settings.rounds : 99); const by = th.topics.map((t: Topic) => TIPS.filter(x => x.topic === t)); const out: string[] = []; for (let i = 0; out.length < 8 && i < 8; i++) for (const l of by) if (l[i] && out.length < 8) out.push(l[i].id); return out;
+    const th = theme(s.settings.mode, Math.max(1, s.round)); const by = th.topics.map((t: Topic) => TIPS.filter(x => x.topic === t)); const out: string[] = []; for (let i = 0; out.length < 8 && i < 8; i++) for (const l of by) if (l[i] && out.length < 8) out.push(l[i].id); return out;
   }
   currentTip(): string { return this.s.tips.queue[0] ?? this.tipDeck()[((this.s.tips.idx % this.tipDeck().length) + this.tipDeck().length) % this.tipDeck().length]; }
   nextTip(d: 1 | -1, now: number) {
@@ -502,7 +524,7 @@ export class Game {
   // ——— Veiksmai ———
   act(who: Actor, type: string, x: any, aid: string, now: number): any {
     const key = who.kind === 'teacher' ? 'T' : who.id; const done = (this.s.done[key] ??= []); if (aid && done.includes(aid)) return { duplicate: true };
-    const snap = this.atomic ? structuredClone(this.s) : null;
+    const snap = this.atomic ? snapshot(this.s) : null;
     try { const r = who.kind === 'teacher' ? this.teacher(type, x ?? {}, now) : this.player(who.id, type, x ?? {}, now); if (aid) { const d = (this.s.done[key] ??= []); d.push(aid); if (d.length > 60) d.splice(0, d.length - 60); } return r ?? {}; }
     catch (e) { if (snap) this.s = snap; throw e; }
   }
@@ -519,7 +541,7 @@ export class Game {
       case 'altv': return { title: `${q!.alias}: garantuota alternatyva`, text: `Šio raundo garantuota alternatyva – ${eur(q!.alt.amount)}.` };
       case 'role': if (q!.roleShown) bad('Šis vaidmuo jau viešas – mokėti nereikia.'); return { title: `${q!.alias}: profesinis vaidmuo`, text: `${ROLE[q!.role].name}. ${ROLE[q!.role].ability}` };
       case 'mission': if (!q!.missionId) bad('Misijos šiame žaidime išjungtos.'); return { title: `${q!.alias}: misijos užuomina`, text: MISSION[q!.missionId].clue };
-      case 'event': { if (s.round >= s.settings.rounds) bad('Kito raundo nebebus.'); const e = s.schedule[s.round + 1]; return { title: `Prognozė: ${s.round + 1} raundas`, text: e ? `Laukia įvykis „${EVENT[e].title}“. ${this.eventLines(EVENT[e]).join('. ')}.` : 'Naujų rinkos įvykių nenumatoma.' }; }
+      case 'event': { const e = s.schedule[s.round + 1]; return { title: `Prognozė: ${s.round + 1} raundas`, text: e ? `Laukia įvykis „${EVENT[e].title}“. ${this.eventLines(EVENT[e]).join('. ')}.` : 'Naujų rinkos įvykių nenumatoma.' }; }
       case 'uses': return { title: `${q!.alias}: likę panaudojimai`, text: `Specialųjį gebėjimą dar gali panaudoti ${kiek(q!.uses, 'kartą', 'kartus', 'kartų')}.` };
       case 'profit': { const a = s.assets[target]; if (!a?.active) bad('Toks verslas neveikia.'); if (!a.history.length) bad('Šis verslas dar neturi pajamų istorijos.'); return { title: `Pelningumas: ${a.name}`, text: `Pajamos pagal raundus: ${a.history.map(eur).join(', ')}. Dabartinė vertė – ${eur(this.assetValue(a))}.` }; }
       default: { const l = s.listings[target]; if (!l || l.round !== s.round) bad('Tokios investicijos rinkoje nėra.'); const t = INVEST[l.tpl]; const upcoming = [1, 2].map(k => s.schedule[s.round + k]).filter(e => e && (EVENT[e].sectors?.[t.sector] || EVENT[e].all)); return { title: `Rizika: ${t.title}`, text: t.kind === 'alternative' ? `Vertė per raundą gali keistis maždaug nuo −7 % iki +${l.risk === 'high' ? 27 : 17} %.` : `Tikrosios vidutinės pajamos – apie ${eur(l.income * l.quality)} per raundą (skelbiama ${eur(l.income)}). Svyravimas ${t.kind === 'variable' ? 'didelis: ±50 %' : 'nedidelis: ±10 %'}. Per artimiausius 2 raundus sektorių ${upcoming.length ? 'paveiks rinkos įvykis' : 'rinkos įvykiai neveiks'}.` }; }
@@ -535,22 +557,22 @@ export class Game {
       case 'tutorial': me.tutorialDone = true; return;
       case 'revealRole': me.roleShown = true; return;
       case 'alt': this.needNeg(); if (this.hasPrimary(pid)) bad('Jau turi sandorį, todėl alternatyvos nebėra.'); me.altAccepted = !!x.on; if (x.on) me.wantMatch = false; return;
-      case 'match': { this.needNeg(); if (this.hasPrimary(pid)) bad('Jau turi sandorį.'); me.wantMatch = !!x.on; if (x.on) { me.altAccepted = false; this.autoMatch(now, false); } return; }
+      case 'match': { this.needNeg(); if (this.hasPrimary(pid)) bad('Jau turi sandorį.'); me.wantMatch = !!x.on; if (x.on) { me.altAccepted = false; if (!this.autoMatch(now, false)) this.matchLone(now, pid); } return; }
       case 'offerCreate': {
         this.needNeg(); const pr = this.proj(x.projectId); if (pr.ownerId !== pid) bad('Gali siūlyti tik savo projektus.'); if (pr.round !== s.round || pr.used) bad('Šis projektas nebegalioja.');
-        const parties = [pid, ...(Array.isArray(x.to) ? x.to.map(String) : [])]; this.checkParties(pr, parties); const terms = this.cleanTerms(pr, parties, x.terms);
+        const parties = [pid, ...(Array.isArray(x.to) ? x.to.map(String) : [])]; this.checkParties(pr, parties); const terms = this.termsFor(pr, parties, x.terms);
         if (Object.values(s.offers).filter(o => o.status === 'open' && o.lastBy === pid).length >= 5) bad('Vienu metu gali turėti iki 5 išsiųstų pasiūlymų.');
         const o0 = { projectId: pr.id, parties, terms }; if (x.insure && !this.on('insurance')) bad('Draudimas dar neprieinamas.'); if (this.cash(pid) < this.costs(o0, pid, !!x.insure).total) bad('Tau nepakanka laisvų pinigų šiam pasiūlymui.');
         return { offerId: this.makeOffer(pid, pr, parties, terms, now, !!x.insure).id };
       }
       case 'offerCounter': {
         this.needNeg(); const o = this.offer(x.offerId); if (!o.parties.includes(pid)) bad('Šis pasiūlymas skirtas ne tau.'); if (x.version !== o.version) bad('Sąlygos ką tik pasikeitė. Peržiūrėk naują versiją.'); this.checkParties(this.proj(o.projectId), o.parties);
-        const terms = this.cleanTerms(this.proj(o.projectId), o.parties, x.terms); if (x.insure && !this.on('insurance')) bad('Draudimas dar neprieinamas.'); if (this.cash(pid) < this.costs({ ...o, terms }, pid, !!x.insure).total) bad('Tau nepakanka laisvų pinigų šioms sąlygoms.');
+        const terms = this.termsFor(this.proj(o.projectId), o.parties, x.terms); if (x.insure && !this.on('insurance')) bad('Draudimas dar neprieinamas.'); if (this.cash(pid) < this.costs({ ...o, terms }, pid, !!x.insure).total) bad('Tau nepakanka laisvų pinigų šioms sąlygoms.');
         o.terms = terms; o.version++; o.lastBy = pid; o.counters++; o.accepted = { [pid]: true }; o.insure[pid] = !!x.insure; o.asks = []; o.expiresAt = Math.min(s.endsAt!, now + s.settings.offerTtlSec * 1000); me.stats.counters++; return;
       }
       case 'offerAccept': {
         this.needNeg(); const o = this.offer(x.offerId); if (!this.signers(o).includes(pid)) bad('Šis pasiūlymas skirtas ne tau.'); if (x.version !== o.version) bad('Sąlygos ką tik pasikeitė. Peržiūrėk naują versiją.');
-        if (o.parties.includes(pid)) { if (x.insure && !this.on('insurance')) bad('Draudimas dar neprieinamas.'); if (this.hasPrimary(pid)) bad('Šį raundą jau turi sandorį.'); if (this.cash(pid) < this.costs(o, pid, !!x.insure).total) bad('Tau nepakanka laisvų pinigų.'); o.insure[pid] = !!x.insure; }
+        if (o.parties.includes(pid)) { if (x.insure && !this.on('insurance')) bad('Draudimas dar neprieinamas.'); if (this.hasPrimary(pid) && !this.isSecond(o.parties)) bad('Šį raundą jau turi sandorį.'); if (this.cash(pid) < this.costs(o, pid, !!x.insure).total) bad('Tau nepakanka laisvų pinigų.'); o.insure[pid] = !!x.insure; }
         else if (this.cash(pid) < o.terms.guarantor!.amount) bad('Tau nepakanka laisvų pinigų garantijai.');
         o.accepted[pid] = true; try { const d = this.tryActivate(o, now); return { signed: !!d, dealId: d?.id }; } catch (e) { delete o.accepted[pid]; throw e; }
       }
@@ -601,7 +623,7 @@ export class Game {
   private cleanSide(pid: string, to: string, kind: SideOffer['kind'], d: any): SideOffer['data'] {
     const s = this.s; d = d ?? {};
     if (kind === 'equity') { if (!this.on('equity')) bad('Verslo dalių prekyba dar neatidaryta.'); const a = s.assets[d.assetId]; const seller = d.sellerId === to ? to : pid; if (!a?.active) bad('Toks verslas neveikia.'); const own = this.shareOf(a, seller); const pct = int(d.pct, 5, 100, 'Dalis'); if (own < pct) bad(`Pardavėjas turi tik ${own} % šio verslo.`); if (Object.values(s.loans).some(l => l.collateral === a.id && l.borrowerId === seller && l.status === 'active')) bad('Šis turtas įkeistas paskolai.'); return { assetId: a.id, sellerId: seller, pct, price: int(d.price, 10, 20000, 'Kaina') }; }
-    if (kind === 'loan') { if (!this.on('loans')) bad('Paskolos tarp žaidėjų dar neprieinamos.'); const lender = d.lenderId === to ? to : pid, borrower = lender === pid ? to : pid; const left = s.settings.rounds - s.round; if (left < 1) bad('Paskutiniame raunde skolinti nebegalima.'); const c = d.collateral || null; if (c && !(s.assets[c]?.active && this.shareOf(s.assets[c], borrower))) bad('Skolininkas šio turto neturi.'); if (c && Object.values(s.loans).some(l => l.collateral === c && l.borrowerId === borrower && l.status === 'active')) bad('Šis turtas jau įkeistas.'); return { lenderId: lender, principal: int(d.principal, 50, 5000, 'Paskola'), rate: int(d.rate, 0, BAL.maxRate, 'Palūkanos'), dueRound: int(d.dueRound, s.round + 1, s.settings.rounds, 'Grąžinimo raundas'), collateral: c }; }
+    if (kind === 'loan') { if (!this.on('loans')) bad('Paskolos tarp žaidėjų dar neprieinamos.'); const lender = d.lenderId === to ? to : pid, borrower = lender === pid ? to : pid; const c = d.collateral || null; if (c && !(s.assets[c]?.active && this.shareOf(s.assets[c], borrower))) bad('Skolininkas šio turto neturi.'); if (c && Object.values(s.loans).some(l => l.collateral === c && l.borrowerId === borrower && l.status === 'active')) bad('Šis turtas jau įkeistas.'); return { lenderId: lender, principal: int(d.principal, 50, 5000, 'Paskola'), rate: int(d.rate, 0, BAL.maxRate, 'Palūkanos'), dueRound: int(d.dueRound, s.round + 1, s.round + 4, 'Grąžinimo raundas'), collateral: c }; }
     if (kind === 'doc') { if (!this.on('info')) bad('„Informacijos birža“ dar neatidaryta.'); const seller = d.sellerId === to ? to : pid; const doc = s.docs[d.docId]; if (!doc || !this.P(seller).docs.includes(doc.id)) bad('Pardavėjas tokio dokumento neturi.'); if (this.P(seller === pid ? to : pid).docs.includes(doc.id)) bad('Pirkėjas šį dokumentą jau turi.'); return { docId: doc.id, sellerId: seller, price: int(d.price, 10, 500, 'Kaina') }; }
     if (kind === 'trade') { const a = s.cards[pid], b = s.cards[to]; if (!a || !b || a.side === b.side) bad('Deryboms reikia vienos pirkimo ir vienos pardavimo pusės.'); if (this.hasPrimary(pid) || this.hasPrimary(to)) bad('Vienas iš jūsų šį raundą jau turi sandorį.'); if (Object.keys(s.groups).length && s.groups[pid] !== s.groups[to]) bad('Šį raundą partnerius paskyrė mokytojas.'); return { payerId: a.side === 'payer' ? pid : to, fixed: int(d.fixed, 0, 2000, a.kind === 'salary' ? 'Atlyginimas' : 'Kaina'), bonusPct: a.kind === 'salary' ? int(d.bonusPct ?? 0, 0, 40, 'Priedas') : 0 }; }
     return bad('Nežinomas pasiūlymas.');
@@ -654,6 +676,16 @@ export class Game {
     } return n;
   }
 
+  /** Vienam likusiam žaidėjui parenka jau susitarusį partnerį antram sandoriui. */
+  matchLone(now: number, only?: string): boolean {
+    const s = this.s, a = this.lone(); if (!a || (only && only !== a)) return false; if (Object.values(s.offers).some(o => o.status === 'open' && o.parties.includes(a) && this.isSecond(o.parties))) return true;
+    const own = Object.values(s.projects).filter(p => p.round === s.round && !p.used && p.ownerId === a && p.n === 2 && p.kind === 'once' && p.risk !== 'extreme').sort((p, q) => q.profit - p.profit);
+    const fits = (p: Project) => { const need = p.invest + this.contractFee(p, [a]); return this.cash(a) >= need && s.players[a].rep >= p.minRep ? this.active.filter(z => z.id !== a && z.connected && this.dealCount(z.id) === 1 && z.rep >= p.minRep && this.cash(z.id) >= need) : []; };
+    let pr = own.find(p => fits(p).length); if (!pr) { pr = this.makeProject(a, { risk: 'low', n: 2 }); if (!fits(pr).length) { pr.used = true; return false; } }
+    const b = this.pick(fits(pr)).id, parties = [a, b]; this.makeOffer(a, pr, parties, this.termsFor(pr, parties, {}), now, false, true); s.players[a].wantMatch = false;
+    this.note(a, 'info', 'Radome tau partnerį', [`Pasikalbėk su: ${s.players[b].alias}. Pasiūlymas laukia tavo patvirtinimo.`]); this.note(b, 'info', 'Gali sudaryti antrą sandorį', [`${s.players[a].alias} liko be partnerio. Pasiūlymas su oficialia sutartimi laukia tavo atsakymo.`]); return true;
+  }
+
   // ——— Mokytojo veiksmai ———
   private teacher(type: string, x: any, now: number): any {
     const s = this.s;
@@ -664,7 +696,7 @@ export class Game {
       case 'pause': if (s.pausedAt) return; if (!s.endsAt) bad('Šiuo metu nėra ko stabdyti.'); s.pausedAt = now; return;
       case 'resume': { if (!s.pausedAt) return; const d = now - s.pausedAt; s.pausedAt = null; if (s.endsAt) s.endsAt += d; s.phaseStart += d; s.tips.changedAt += d; Object.values(s.offers).forEach(o => { if (o.status === 'open') o.expiresAt += d; }); Object.values(s.sides).forEach(o => { if (o.status === 'open') o.expiresAt += d; }); Object.values(s.auctions).forEach(a => { if (!a.done) a.endsAt += d; }); return; }
       case 'extend': { if (!s.endsAt) bad('Laikmatis neveikia.'); const sec = int(x.sec, -300, 600, 'Laikas'); s.endsAt = Math.max((s.pausedAt ?? now) + 5000, s.endsAt! + sec * 1000); return; }
-      case 'autoGroup': this.needNeg(); return { groups: this.autoMatch(now, true) };
+      case 'autoGroup': this.needNeg(); { const n = this.autoMatch(now, true); return { groups: n || +this.matchLone(now) }; }
       case 'rename': { const p = this.P(x.id); const a = String(x.alias ?? '').replace(/\s+/g, ' ').trim().slice(0, 22); if (!a) bad('Įrašyk vardą.'); if (this.active.some(q => q.id !== p.id && q.alias.toLowerCase() === a.toLowerCase())) bad('Toks vardas jau užimtas.'); p.alias = a; return; }
       case 'remove': { const p = this.P(x.id); if (this.hasPrimary(p.id) && (s.phase === 'negotiate' || s.phase === 'decide')) bad('Žaidėjas turi galiojantį sandorį. Pašalinti galėsi raundui pasibaigus.'); if (Object.values(s.auctions).some(a => !a.done && a.bids.some(b => b.id === p.id))) bad('Žaidėjas dalyvauja aukcione. Palauk, kol jis baigsis.'); Object.values(s.offers).forEach(o => { if (o.status === 'open' && this.signers(o).includes(p.id)) this.closeOffer(o, 'cancelled', 'Žaidėjas paliko žaidimą.'); }); Object.values(s.sides).forEach(o => { if (o.status === 'open' && (o.fromId === p.id || o.toId === p.id)) o.status = 'cancelled'; }); p.removed = true; return; }
       case 'event': { if (x.id && !EVENT[x.id]) bad('Tokio įvykio nėra.'); const r = s.round + 1; if (s.phase === 'lobby') bad('Įvykį pasirinksi prasidėjus žaidimui.'); if (r > s.settings.rounds) bad('Kito raundo nebebus.'); s.schedule[r] = x.id || null; for (const id in s.docs) { const d = s.docs[id]; if (d.type === 'event' && d.round === s.round) { const t = this.makeInfo('', 'event', ''); d.text = t.text; } } return; }

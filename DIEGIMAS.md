@@ -10,7 +10,7 @@ GitHub Pages gali rodyti tik statinius puslapius, todėl ten veikia **tik demons
 4. Laukelį `DATABASE_URL` gali palikti tuščią (žr. toliau). Spausk **Deploy** ir palauk kelias minutes.
 5. Gausi adresą `https://….onrender.com`. Jame spausk „Esu mokytojas (-a)“.
 
-**Ką žinoti apie nemokamą planą.** Kai niekas nežaidžia, serveris po maždaug 15 minučių užmiega ir pabunda per maždaug minutę, todėl svetainę atidaryk prieš pamoką. Nemokamo plano procesorius silpnas. Žaidimas su 32 telefonais jame **nebandytas**, todėl prieš tikrą pamoką verta išbandyti su keliais telefonais arba tam laikui įjungti mokamą „Starter“ planą.
+**Ką žinoti apie nemokamą planą.** Kai niekas nežaidžia, serveris po maždaug 15 minučių užmiega ir pabunda per maždaug minutę, todėl svetainę atidaryk prieš pamoką. Nemokamo plano procesorius silpnas. 2026-12-30 jame sužaistas visas 6 raundų žaidimas su 32 imituotais telefonais, įskaitant serverio perkrovimą žaidimo metu. 90 minučių žaidimas šiame plane dar nebandytas.
 
 ### Ar reikia duomenų bazės?
 
