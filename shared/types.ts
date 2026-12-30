@@ -24,6 +24,10 @@ export interface Settings {
   reputation: 'public' | 'partial';
   ending: 'fixed' | 'uncertain';
   pairing: 'free' | 'assigned' | 'mixed';
+  /** Automatiškai trumpinti raundus, jei pamoka vėluoja. */
+  pace: boolean;
+  /** Klasė jau yra žaidusi: trumpesnis įvadas, ilgesni raundai. */
+  veteran: boolean;
 }
 
 export interface Avatar {
@@ -47,9 +51,15 @@ export interface Player {
   alt: Alt; altAccepted: boolean; wantMatch: boolean; investedRound: number; paidOut: number;
   uses: number; shieldRound: number; freeInfo: number; stats: PlayerStats;
   batnaQ: number; nwHistory: number[]; docs: string[];
+  mini?: { round: number; id: string; rot: number; answer?: number; right?: boolean }; sharesGot?: number[]; rejects?: number; firsts?: number; bestOf?: number;
 }
 export interface Alt { title: string; text: string; amount: number; }
 
+/** Derybų situacija. stakes ir shares – pradinis pasiūlymas: pirmas skaičius savininko. max – kiek daugiausia gali įdėti kiekvienas. */
+export interface ProjectSc {
+  type: import('./content/scenarios.ts').ScId; v: number; stakes: number[]; shares: number[]; max?: number[]; min?: number[]; pay?: { dir: 'toOwner' | 'fromOwner'; amount: number };
+  roles?: RoleId[]; need?: { amount: number; bonus: number }; est?: [number, number]; secret?: [string, string]; follow?: boolean; only?: string[];
+}
 export interface Project {
   id: string; tpl: string; ownerId: string; round: number; n: number; risk: Risk; kind: 'once' | 'recurring';
   invest: number;           // vieno dalyvio bazinė investicija
@@ -58,7 +68,7 @@ export interface Project {
   term: number | null;      // raundų skaičius; null – iki pabaigos
   minRep: number; style?: StyleId; hint: { good: boolean; text: string; sure: boolean };
   truth: { fail: boolean; factor: number; lossFrac: number };   // slapta
-  used: boolean; discounted?: boolean; extra?: string; choiceGroup?: string;
+  used: boolean; discounted?: boolean; extra?: string; choiceGroup?: string; sc?: ProjectSc; only?: string[];
 }
 
 export interface Terms {
@@ -68,19 +78,21 @@ export interface Terms {
   guarantor: { id: string; forId: string; amount: number; fee: number } | null;
   promise: 'none' | 'next' | 'info' | 'exclusive';
   managerId: string | null; buyout: number; exitFee: number;
+  /** Mokėjimas pasirašant: vienas partneris iš karto sumoka kitam. */
+  pay?: { from: string; to: string; amount: number } | null;
 }
 export type OfferStatus = 'open' | 'signed' | 'rejected' | 'expired' | 'cancelled';
 export interface Offer {
   id: string; projectId: string; fromId: string; parties: string[]; terms: Terms; version: number; lastBy: string;
   accepted: Record<string, boolean>; insure: Record<string, boolean>; status: OfferStatus; createdAt: number; expiresAt: number; round: number;
-  asks: { by: string; ask: string }[]; lawyerId?: string; auto?: boolean; closedBy?: string; closeNote?: string; counters: number;
+  asks: { by: string; ask: string }[]; lawyerId?: string; auto?: boolean; closedBy?: string; closeNote?: string; counters: number; prev?: Terms;
 }
 export interface Deal {
   id: string; offerId: string; projectId: string; round: number; parties: string[]; terms: Terms; insured: string[];
   fee: number; feeShare: Record<string, number>; choices: Record<string, 'c' | 'b'>; auto: Record<string, boolean>; status: 'active' | 'settled';
   signedAt: number; styleMult: number; alts: Record<string, number>;
-  result?: { net: Record<string, number>; insurance: Record<string, number>; deposit: Record<string, number>; actual: number; failed: boolean; betrayers: string[]; assetId?: string; coopTotal: number; total: number; eventMult: number; bonus: number; };
-  compensated?: string[];
+  result?: { net: Record<string, number>; insurance: Record<string, number>; deposit: Record<string, number>; actual: number; failed: boolean; betrayers: string[]; assetId?: string; coopTotal: number; total: number; eventMult: number; bonus: number; why?: { t: string; d: number }[]; };
+  compensated?: string[]; mults?: { k: string; m: number }[]; needBonus?: number;
 }
 
 export interface Listing {
@@ -113,6 +125,8 @@ export interface ActiveEvent { id: string; from: number; to: number; }
 export interface Tx { id: number; round: number; at: number; kind: TxKind; memo: string; ref?: string; p: { a: string; d: number }[]; }
 export type TxKind = 'start' | 'reserve' | 'release' | 'principal' | 'profit' | 'loss' | 'income' | 'expense' | 'invest' | 'sale' | 'loan' | 'interest' | 'transfer' | 'insurance' | 'deposit' | 'reward' | 'alt' | 'wage';
 
+/** Klausimas klasei. votes niekada nesiunčiami kitiems, tik jų sumos. */
+export interface LiveState { id: string; round: number; startedAt: number; endsAt: number | null; votes: Record<string, number>; open: boolean; show: boolean; from: number; done?: boolean; }
 export interface TipState { idx: number; auto: boolean; topic: string; changedAt: number; mode: 'tips' | 'example' | 'live'; queue: string[]; }
 export interface GameState {
   v: 1; id: string; pin: string; demo: boolean; rng: number; seq: number; settings: Settings; phase: Phase; round: number; realEnd: number;
@@ -127,6 +141,7 @@ export interface GameState {
   notes: Record<string, { id: number; kind: string; title: string; lines: string[]; round: number }[]>;
   tips: TipState; hideBoard: boolean; done: Record<string, string[]>;
   finalNw?: Record<string, FinalBreakdown>;
+  live?: LiveState | null; follow?: { owner: string; only: string[] }[]; goalsPaid?: number; liveUsed?: string[]; scDeck?: string[]; scVar?: Record<string, number>; startedAt?: number; pausedMs?: number; reflect?: { idx: number; show: boolean; votes: Record<string, number> };
 }
 export interface FinalBreakdown { cash: number; business: number; receivable: number; debt: number; mission: number; total: number; }
 export type Actor = { kind: 'player'; id: string } | { kind: 'teacher' };

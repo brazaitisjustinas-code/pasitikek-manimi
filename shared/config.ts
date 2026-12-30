@@ -4,15 +4,17 @@ export const UNLOCK: Record<'short' | 'long', Record<Mech, number>> = {
   long: { shares: 2, invest: 2, abilities: 3, events: 3, info: 5, contracts: 6, insurance: 6, deposits: 6, guarantor: 6, threeWay: 7, auctions: 8, loans: 9, equity: 10, broker: 11, price: 2, salary: 4, styles: 7, missions: 1 },
 };
 export const MECH_NAME: Record<Mech, string> = {
-  shares: 'Laisvas pelno dalijimas', invest: 'Investicijų rinka', abilities: 'Specialieji gebėjimai', events: 'Rinkos įvykiai', info: 'Informacijos birža', contracts: 'Oficialios sutartys', insurance: 'Draudimas', deposits: 'Užstatai', guarantor: 'Garantai',
-  threeWay: 'Daugiau trijų žmonių projektų', auctions: 'Aukcionai', loans: 'Paskolos tarp žaidėjų', equity: 'Verslo dalių prekyba', broker: 'Tarpininkavimas', price: 'Kainos derybos', salary: 'Atlyginimo derybos', styles: 'Užsakovų bendravimo stiliai', missions: 'Slaptos misijos',
+  shares: 'Pelną dalijatės, kaip norite', invest: 'Investicijos', abilities: 'Vaidmenų gebėjimai', events: 'Miesto naujienos', info: 'Informacijos birža', contracts: 'Oficialios sutartys', insurance: 'Draudimas', deposits: 'Užstatai', guarantor: 'Garantai',
+  threeWay: 'Daugiau projektų trims', auctions: 'Aukcionai', loans: 'Paskolos tarp žaidėjų', equity: 'Verslo dalių prekyba', broker: 'Atlygis už tarpininkavimą', price: 'Derybos dėl kainos', salary: 'Derybos dėl atlyginimo', styles: 'Užsakovų įpročiai', missions: 'Slaptos misijos',
 };
 const all = (v: boolean) => Object.fromEntries(Object.keys(MECH_NAME).map(k => [k, v])) as Record<Mech, boolean>;
-export function defaultSettings(mode: 'short' | 'long'): Settings {
-  const base = { mode, startCash: 2000, decideSec: 25, revealSec: 20, offerTtlSec: 90, leaderboard: 'partial', reputation: 'public', ending: 'fixed', pairing: 'free' } as const;
+export function defaultSettings(mode: 'short' | 'long', veteran = false): Settings {
+  const base = { mode, startCash: 2000, decideSec: 25, revealSec: 20, offerTtlSec: 90, leaderboard: 'partial', reputation: 'public', ending: 'fixed', pairing: 'free', pace: true, veteran } as const;
+  // Jau žaidusiai klasei įvadas trumpesnis, o sutaupytos 3 minutės atitenka raundams.
+  const tut = veteran ? 120 : 300;
   return mode === 'short'
-    ? { ...base, rounds: 6, roundSec: [240, 240, 300, 300, 300, 300], tutorialSec: 300, midBreakAfter: 0, midBreakSec: 0, finalSec: 180, reflectionSec: 360, mech: { ...all(true), auctions: false, loans: false, equity: false, broker: false, price: false, salary: false, styles: false } }
-    : { ...base, rounds: 12, roundSec: [240, 300, 300, 300, 300, 300, 360, 360, 360, 360, 360, 360], tutorialSec: 300, midBreakAfter: 6, midBreakSec: 300, finalSec: 180, reflectionSec: 420, mech: all(true) };
+    ? { ...base, rounds: 6, roundSec: veteran ? [270, 270, 330, 330, 330, 330] : [240, 240, 300, 300, 300, 300], tutorialSec: tut, midBreakAfter: 0, midBreakSec: 0, finalSec: 180, reflectionSec: 360, mech: { ...all(true), auctions: false, loans: false, equity: false, broker: false, price: false, salary: false, styles: false } }
+    : { ...base, rounds: 12, roundSec: veteran ? [300, 330, 330, 330, 330, 300, 360, 360, 360, 360, 360, 360] : [240, 300, 300, 300, 300, 300, 360, 360, 360, 360, 360, 360], tutorialSec: tut, midBreakAfter: 6, midBreakSec: 300, finalSec: 180, reflectionSec: 420, mech: all(true) };
 }
 /** Balanso konstantos. Pakeitimai aprašyti docs/BALANSAS.md */
 export const BAL = {
@@ -33,4 +35,4 @@ export const randomAvatar = (rnd: () => number): Avatar => {
   return a;
 };
 export const ALIAS_A = ['Kapitonas', 'Direktorius', 'Meistras', 'Strategas', 'Magnatas', 'Bankininkas', 'Steigėjas', 'Partneris'];
-export const ALIASES = ['Gintaro kapitalas', 'Šiaurės vėjas', 'Ąžuolo grupė', 'Žaibo projektai', 'Mėlynasis uostas', 'Trečias aukštas', 'Varinis raktas', 'Ryto biržos', 'Pilies partneriai', 'Baltijos ratas', 'Naktinis ekspresas', 'Auksinis pjūvis', 'Tylusis investuotojas', 'Penktadienio klubas', 'Granito namai', 'Vilko akis', 'Senasis paštas', 'Keturi vėjai', 'Raudona plyta', 'Kopų horizontas', 'Laivo varpas', 'Stiklo bokštas', 'Dvylika kėdžių', 'Šviesos linija', 'Upės vingis', 'Geležinis žodis', 'Molo gatvė', 'Skaidrus vanduo', 'Pirmas traukinys', 'Medaus fondas', 'Smėlio laikrodis', 'Užrakto namai', 'Debesų kontora', 'Juodasis rašalas', 'Vasaros terasa', 'Plieno tiltas'];
+export const ALIASES = ['Gintaro krantas', 'Šiaurės vėjas', 'Ąžuolo grupė', 'Žaibo projektai', 'Mėlynasis uostas', 'Trečias aukštas', 'Varinis raktas', 'Ryto biržos', 'Pilies partneriai', 'Baltijos ratas', 'Naktinis ekspresas', 'Auksinis pjūvis', 'Tylusis investuotojas', 'Penktadienio klubas', 'Granito namai', 'Vilko akis', 'Senasis paštas', 'Keturi vėjai', 'Raudona plyta', 'Kopų horizontas', 'Laivo varpas', 'Stiklo bokštas', 'Dvylika kėdžių', 'Šviesos linija', 'Upės vingis', 'Geležinis žodis', 'Molo gatvė', 'Skaidrus vanduo', 'Pirmas traukinys', 'Medaus fondas', 'Smėlio laikrodis', 'Užrakto namai', 'Debesų kontora', 'Juodasis rašalas', 'Vasaros terasa', 'Plieno tiltas'];
