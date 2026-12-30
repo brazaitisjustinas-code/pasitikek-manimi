@@ -35,3 +35,9 @@ Vienas serverio procesas. Kelių egzempliorių palaikymui reikėtų „Socket.IO
 ## Apkrova
 
 `npm run krova -- 12`: 32 telefonai, mokytojas ir projektorius, 12 raundų, visi veiksmai vienu metu, kiekviename raunde vienas telefonas atsijungia. Kūrimo aplinkoje 95 % atsakymų gauti greičiau nei per 0,25 s. Silpname nemokamame serveryje nebandyta.
+
+## Sparta silpname serveryje
+
+- Prieš veiksmą kopijuojama tik kintanti būsenos dalis: žurnalas ir praėjusių raundų objektai nekeičiami, todėl neklonuojami (`snapshot` faile `shared/engine.ts`, tai tikrina testas).
+- Vaizdai siunčiami dalimis, kad serveris tuo metu spėtų atsakyti žaidėjams.
+- Būsena saugoma kas 2,5–8 s ir iš karto pasikeitus etapui. Tvarkingai stabdomas serveris išsaugo viską, o staiga nutrūkęs gali prarasti paskutines sekundes.

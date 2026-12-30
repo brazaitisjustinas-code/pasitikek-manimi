@@ -11,7 +11,7 @@ import type { Saved, Store } from './store.ts';
 
 const token = () => randomBytes(24).toString('base64url'); const hash = (t: string) => createHash('sha256').update(t).digest('hex');
 const same = (a: string, b: string) => { const x = Buffer.from(hash(a)), y = Buffer.from(hash(b)); return timingSafeEqual(x, y); };
-interface Room { game: Game; teacher: string; projector: string; players: Record<string, string>; sockets: Set<Socket>; dirty: boolean; saving: boolean; needSave: boolean; last: number; cost: number; touched: number; }
+interface Room { game: Game; teacher: string; projector: string; players: Record<string, string>; sockets: Set<Socket>; dirty: boolean; saving: boolean; needSave: boolean; last: number; cost: number; touched: number; ver?: number; sending?: boolean; savedAt?: number; saveCost?: number; savedPhase?: string; }
 type Who = { room: Room; role: 'player' | 'teacher' | 'projector'; id: string };
 type Ack = (r: { ok: boolean; error?: string; data?: unknown }) => void;
 
@@ -19,22 +19,29 @@ type Ack = (r: { ok: boolean; error?: string; data?: unknown }) => void;
 class Limiter { private m = new Map<string, { n: number; t: number }>(); constructor(private n: number, private ms: number) {} hit(k: string) { const now = Date.now(), e = this.m.get(k); if (!e || now - e.t > this.ms) { this.m.set(k, { n: 1, t: now }); if (this.m.size > 5000) for (const [a, b] of this.m) if (now - b.t > this.ms) this.m.delete(a); return true; } return ++e.n <= this.n; } }
 
 export async function createApp(store: Store, opt: { teacherCode?: string; staticDir?: string } = {}) {
-  const app = express(); app.disable('x-powered-by'); app.set('trust proxy', 1); const server = http.createServer(app); const io = new Server(server, { maxHttpBufferSize: 64_000, pingInterval: 10_000, pingTimeout: 12_000, perMessageDeflate: { threshold: 1024 } });
+  const app = express(); app.disable('x-powered-by'); app.set('trust proxy', 1); const server = http.createServer(app); const io = new Server(server, { maxHttpBufferSize: 64_000, pingInterval: 10_000, pingTimeout: 12_000, perMessageDeflate: { threshold: 1024, zlibDeflateOptions: { level: 1 } } });
   const rooms = new Map<string, Room>(), pins = new Map<string, string>(); const who = new WeakMap<Socket, Who>();
   const add = (r: Room) => { rooms.set(r.game.s.id, r); pins.set(r.game.s.pin, r.game.s.id); };
   for (const r of await store.load()) { const g = new Game(r.state); g.active.forEach(p => { p.connected = false; }); // Perkrovus serverį laikas sustabdomas, kad klasė neprarastų raundo.
     if (g.s.endsAt && !g.s.pausedAt && g.s.phase !== 'reflection') g.s.pausedAt = Math.min(Date.now(), g.s.endsAt - 1000); add({ game: g, teacher: r.teacher, projector: r.projector, players: r.players, sockets: new Set(), dirty: false, saving: false, needSave: false, last: 0, cost: 0, touched: Date.now() }); }
   const saved = (r: Room): Saved => ({ id: r.game.s.id, pin: r.game.s.pin, teacher: r.teacher, projector: r.projector, players: r.players, state: r.game.s });
-  const persist = async (r: Room) => { if (r.saving || !r.needSave) return; r.saving = true; r.needSave = false; try { await store.save(saved(r)); } catch (e) { r.needSave = true; console.error('Nepavyko išsaugoti kambario:', (e as Error).message); } finally { r.saving = false; } };
+  // Ilgo žaidimo būsena didelė, todėl saugoma kas kelias sekundes, o pasikeitus etapui – iš karto. Serveris stabdomas tvarkingai išsaugo viską (close).
+  const phaseOf = (r: Room) => r.game.s.phase + r.game.s.round;
+  const saveDue = (r: Room, now: number) => phaseOf(r) !== r.savedPhase || now - (r.savedAt ?? 0) >= Math.min(8000, Math.max(2500, 40 * (r.saveCost ?? 0)));
+  const persist = async (r: Room) => { if (r.saving || !r.needSave) return; r.saving = true; r.needSave = false; r.savedPhase = phaseOf(r); r.savedAt = Date.now(); try { const p = store.save(saved(r)); r.saveCost = Date.now() - r.savedAt; await p; } catch (e) { r.needSave = true; console.error('Nepavyko išsaugoti kambario:', (e as Error).message); } finally { r.saving = false; } };
   // Pirmą kartą siunčiama visa būsena, vėliau – tik pasikeitusios dalys. Bendrų dalių JSON apskaičiuojamas vieną kartą.
   const sent = new WeakMap<Socket, Record<string, string>>();
-  const send = (r: Room) => { const now = Date.now(); r.dirty = false; const C = new Shared(), str = new WeakMap<object, string>(); let P: Record<string, unknown> | undefined; const js = (x: unknown) => { if (x === null || typeof x !== 'object') return JSON.stringify(x) ?? 'null'; let j = str.get(x); if (j === undefined) str.set(x, j = JSON.stringify(x)); return j; };
-    for (const s of r.sockets) { const w = who.get(s); if (!w) continue; const v = (w.role === 'player' ? playerView(r.game, w.id, now, C) : w.role === 'teacher' ? teacherView(r.game, now) : (P ??= projectorView(r.game, now))) as Record<string, unknown>; const old = sent.get(s), cur: Record<string, string> = {}, diff: Record<string, unknown> = {}; for (const k in v) { const j = js(v[k]); cur[k] = j; if (old && old[k] !== j) diff[k] = v[k]; } sent.set(s, cur); if (old) s.emit('dalis', diff); else s.emit('view', v); }
-    r.last = Date.now(); r.cost = r.last - now; };
-  const mark = (r: Room) => { r.dirty = true; r.needSave = true; r.touched = Date.now(); };
+  // Siunčiama dalimis: tarp jų serveris spėja atsakyti į žaidėjų veiksmus. Jei būsena tuo metu pasikeičia, bendros dalys skaičiuojamos iš naujo.
+  const rest = () => new Promise<void>(q => setImmediate(q));
+  const send = async (r: Room) => { r.dirty = false; r.sending = true; let cost = 0, t = Date.now(), n = 0, ver = r.ver, C = new Shared(), str = new WeakMap<object, string>(); let P: Record<string, unknown> | undefined; const js = (x: unknown) => { if (x === null || typeof x !== 'object') return JSON.stringify(x) ?? 'null'; let j = str.get(x); if (j === undefined) str.set(x, j = JSON.stringify(x)); return j; };
+    try { for (const s of [...r.sockets]) {
+      if (++n % 4 === 0) { cost += Date.now() - t; await rest(); t = Date.now(); if (r.ver !== ver) { ver = r.ver; C = new Shared(); str = new WeakMap(); P = undefined; } }
+      const w = who.get(s); if (!w || w.room !== r || !s.connected) continue; const now = Date.now(); const v = (w.role === 'player' ? playerView(r.game, w.id, now, C) : w.role === 'teacher' ? teacherView(r.game, now) : (P ??= projectorView(r.game, now))) as Record<string, unknown>; const old = sent.get(s), cur: Record<string, string> = {}, diff: Record<string, unknown> = {}; for (const k in v) { const j = js(v[k]); cur[k] = j; if (old && old[k] !== j) diff[k] = v[k]; } sent.set(s, cur); if (old) s.emit('dalis', diff); else s.emit('view', v);
+    } } catch (e) { console.error('Siuntimo klaida', r.game.s.pin, e); r.dirty = true; } finally { r.sending = false; r.last = Date.now(); r.cost = cost + r.last - t; } };
+  const mark = (r: Room) => { r.dirty = true; r.ver = (r.ver ?? 0) + 1; r.needSave = true; r.touched = Date.now(); };
 
-  const loop = setInterval(() => { const now = Date.now(); for (const r of rooms.values()) { try { if (r.game.tick(now)) mark(r); } catch (e) { console.error('Laikmačio klaida', r.game.s.pin, e); } if (r.dirty && now - r.last >= Math.max(120, 3 * r.cost)) send(r); } }, 100);
-  const saver = setInterval(() => { for (const r of rooms.values()) void persist(r); }, 1000);
+  const loop = setInterval(() => { const now = Date.now(); for (const r of rooms.values()) { try { if (r.game.tick(now)) mark(r); } catch (e) { console.error('Laikmačio klaida', r.game.s.pin, e); } if (r.dirty && !r.sending && now - r.last >= Math.max(120, 3 * r.cost)) void send(r); } }, 100);
+  const saver = setInterval(() => { const now = Date.now(); for (const r of rooms.values()) if (saveDue(r, now)) void persist(r); }, 1000);
   const cleaner = setInterval(() => { for (const [id, r] of rooms) if (Date.now() - r.touched > 6 * 3600_000 && !r.sockets.size) { rooms.delete(id); pins.delete(r.game.s.pin); void store.remove(id); } }, 600_000);
 
   const ipOf = (s: Socket) => { const f = s.handshake.headers['x-forwarded-for']; const l = (Array.isArray(f) ? f.join(',') : f ?? '').split(',').map(x => x.trim()).filter(Boolean); return l.at(-1) ?? s.handshake.address; };
