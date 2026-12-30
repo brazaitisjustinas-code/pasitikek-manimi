@@ -19,7 +19,7 @@ export function cityView(g: Game) {
   for (const e of evs) { if (e.all) for (const k in ds) ds[k as District].mood *= e.all; for (const k in e.sectors ?? {}) { const d = ds[DISTRICT[k as Sector]]; d.mood *= (e.sectors as Record<string, number>)[k]; d.hot = true; } }
   const list = (Object.keys(ds) as District[]).map(k => ({ id: k, ...ds[k], shown: Math.min(CAP, ds[k].n), mood: Math.round(ds[k].mood * 100) / 100, income: Math.round(ds[k].income) }));
   // Paros laikas priklauso tik nuo raundo numerio, todėl neišduoda žaidimo pabaigos.
-  const hour = s.round < 1 ? 0 : (s.round - 1) % (s.settings.mode === 'long' ? 12 : 6); const light = s.settings.mode === 'long' ? hour / 11 : hour / 5;
+  /* Para trunka keturis raundus abiem režimais, kad vakaras neišduotų paskutinio raundo. */ const light = s.round < 1 ? 0 : [.1, .4, .7, 1][(s.round - 1) % 4];
   const signed = Object.values(s.deals).filter(d => d.round === s.round).length + Object.values(s.trades).filter(t => t.round === s.round).length; const free = g.active.filter(p => !g.hasPrimary(p.id) && !p.altAccepted).length; const inc = sum(list.map(d => d.income));
   const t: string[] = []; for (const d of list) if (d.fresh) t.push(d.n === 1 ? `Mieste atsirado pirma ${NEW[d.id]}.`.replace('pirma nuomojamas', 'pirmas nuomojamas') : `Mieste jau ${kiek(d.n, 'verslas', 'verslai', 'verslų')} šiame rajone: ${LABEL[d.id].toLowerCase()}.`);
   if (signed) t.push(`Šį raundą jau ${kiek(signed, 'sandoris', 'sandoriai', 'sandorių')}.`); if (inc && s.phase === 'negotiate') t.push(`Raundo pradžioje verslai klasei atnešė ${eur(inc)}.`); if (free && s.phase === 'negotiate') t.push(`Partnerio dar ieško ${kiek(free, 'žaidėjas', 'žaidėjai', 'žaidėjų')}.`);

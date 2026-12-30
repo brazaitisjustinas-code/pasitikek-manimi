@@ -56,9 +56,10 @@ const assetView = (g: Game, a: Asset, pid: string) => {
 };
 export type AssetView = ReturnType<typeof assetView>;
 const loanView = (g: Game, l: Loan) => ({ id: l.id, lenderId: l.lenderId, borrowerId: l.borrowerId, principal: l.principal, rate: l.rate, left: l.left, due: l.due, dueRound: l.dueRound, status: l.status, collateral: l.collateral ? g.s.assets[l.collateral]?.name ?? null : null });
+/** Klasei rodoma tik dešimt pirmųjų: apatinės vietos viešai neskelbiamos, savo vietą kiekvienas mato pats. */
 function board(g: Game, pid: string | null, C = new Shared()) {
   const s = g.s, r = C.get('rank', () => g.ranking()); const fin = s.phase === 'final' || s.phase === 'reflection'; const mode = s.hideBoard ? 'hidden' : fin ? 'public' : s.settings.leaderboard;
-  return { mode, rank: pid ? r.indexOf(pid) + 1 : null, of: r.length, rows: mode === 'hidden' || s.round < 1 ? [] : r.slice(0, mode === 'partial' ? 3 : 32).map((id, i) => ({ id, place: i + 1, nw: C.get('nw' + id, () => g.nw(id)) })) };
+  return { mode, rank: pid ? r.indexOf(pid) + 1 : null, of: r.length, rows: mode === 'hidden' || s.round < 1 ? [] : r.slice(0, mode === 'partial' ? 3 : 10).map((id, i) => ({ id, place: i + 1, nw: C.get('nw' + id, () => g.nw(id)) })) };
 }
 /** Vieno siuntimo metu visiems žaidėjams bendros dalys apskaičiuojamos tik kartą. */
 export class Shared { private m = new Map<string, unknown>(); get<T>(k: string, f: () => T): T { if (!this.m.has(k)) this.m.set(k, f()); return this.m.get(k) as T; } }
