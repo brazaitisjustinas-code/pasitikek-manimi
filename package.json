@@ -13,7 +13,7 @@
     "build:pages": "VITE_TIK_DEMO=1 vite build --outDir ../dist-pages",
     "start": "NODE_ENV=production node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --root .",
     "sim": "tsx sim/balansas.ts",
     "krova": "tsx sim/krova.ts"
   },
