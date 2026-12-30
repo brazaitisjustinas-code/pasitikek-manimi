@@ -1,0 +1,17 @@
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { io, type Socket } from 'socket.io-client';
+import type { AddressInfo } from 'node:net';
+import { createApp } from '../server/app.ts';
+import type { Saved, Store } from '../server/store.ts';
+const mem = new Map<string, string>(); const store: Store = { kind: 'atmintis', load: async () => [...mem.values()].map(x => JSON.parse(x) as Saved), save: async r => { mem.set(r.id, JSON.stringify(r)); }, remove: async i => { mem.delete(i); } };
+let A: Awaited<ReturnType<typeof createApp>>, url = ''; const open: Socket[] = [];
+const start = async () => { A = await createApp(store, { teacherCode: 'bandomasis' }); await new Promise<void>(r => A.server.listen(0, r)); url = `http://localhost:${(A.server.address() as AddressInfo).port}`; };
+const con = () => { const s = io(url, { transports: ['websocket'], forceNew: true }); open.push(s); (s as any).views = []; s.on('view', v => (s as any).views.push(v)); s.on('dalis', d => (s as any).views.push({ ...(s as any).views.at(-1), ...d })); return s; }; const ask = (s: Socket, e: string, x: unknown = {}) => new Promise<any>(r => s.emit(e, x, r)); const wait = (ms: number) => new Promise(r => setTimeout(r, ms)); const last = (s: Socket) => (s as any).views.at(-1);
+beforeAll(start); afterAll(async () => { open.forEach(s => s.disconnect()); await A.close(); });
+it('visa grandinė: kūrimas, prisijungimas, teisės, atsijungimas ir serverio perkrovimas', async () => {
+  const t = con(); expect((await ask(t, 'create', { code: 'blogas', settings: { mode: 'short' } })).ok).toBe(false); const c = (await ask(t, 'create', { code: 'bandomasis', settings: { mode: 'short', tutorialSec: 0 } })).data; const a = con(), b = con(); const ja = (await ask(a, 'join', { pin: c.pin, alias: 'Ąžuolas', realName: 'Jonas' })).data; expect((await ask(b, 'join', { pin: c.pin, alias: 'ąžuolas' })).ok).toBe(false); expect((await ask(b, 'join', { pin: c.pin, alias: 'Eglė' })).ok).toBe(true); expect((await ask(b, 'join', { pin: '000000', alias: 'X' })).ok).toBe(false);
+  expect((await ask(a, 'act', { type: 'start', payload: {}, aid: '1' })).ok).toBe(false); const pr = con(); expect((await ask(pr, 'resume', { role: 'teacher', room: c.room, token: c.projector })).ok).toBe(false); expect((await ask(pr, 'resume', { role: 'projector', room: c.room, token: c.projector })).ok).toBe(true); expect((await ask(pr, 'act', { type: 'next', payload: {}, aid: '1' })).ok).toBe(false); expect((await ask(t, 'act', { type: 'start', payload: {}, aid: '1' })).ok).toBe(true); await wait(350);
+  expect(last(a).kind).toBe('player'); expect(last(pr).kind).toBe('projector'); expect(JSON.stringify(last(b))).not.toContain('Jonas'); expect(JSON.stringify(last(pr))).not.toContain('Jonas'); const cash = last(a).money.cash;
+  a.disconnect(); await wait(300); expect(last(t).players[0].connected).toBe(false); const a2 = con(); expect((await ask(a2, 'resume', { role: 'player', room: ja.room, token: ja.token })).ok).toBe(true); await wait(250); expect(last(a2).money.cash).toBe(cash); expect(last(a2).me.alias).toBe('Ąžuolas');
+  await A.close(); await start(); const a3 = con(); expect((await ask(a3, 'resume', { role: 'player', room: ja.room, token: ja.token })).ok).toBe(true); await wait(250); expect(last(a3).round).toBe(1); expect(last(a3).pausedAt).toBeTruthy(); expect((await ask(a3, 'resume', { role: 'player', room: ja.room, token: 'netikras' })).ok).toBe(false);
+}, 15000);
