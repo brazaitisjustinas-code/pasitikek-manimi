@@ -92,7 +92,7 @@ export interface Deal {
   fee: number; feeShare: Record<string, number>; choices: Record<string, 'c' | 'b'>; auto: Record<string, boolean>; status: 'active' | 'settled';
   signedAt: number; styleMult: number; alts: Record<string, number>;
   result?: { net: Record<string, number>; insurance: Record<string, number>; deposit: Record<string, number>; actual: number; failed: boolean; betrayers: string[]; assetId?: string; coopTotal: number; total: number; eventMult: number; bonus: number; why?: { t: string; d: number }[]; };
-  compensated?: string[]; mults?: { k: string; m: number }[]; needBonus?: number;
+  compensated?: string[]; prem?: Record<string, number>; mults?: { k: string; m: number }[]; needBonus?: number;
 }
 
 export interface Listing {

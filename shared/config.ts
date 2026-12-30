@@ -9,7 +9,7 @@ export const MECH_NAME: Record<Mech, string> = {
 };
 const all = (v: boolean) => Object.fromEntries(Object.keys(MECH_NAME).map(k => [k, v])) as Record<Mech, boolean>;
 export function defaultSettings(mode: 'short' | 'long', veteran = false): Settings {
-  const base = { mode, startCash: 2000, decideSec: 25, revealSec: 20, offerTtlSec: 90, leaderboard: 'partial', reputation: 'public', ending: 'fixed', pairing: 'free', pace: true, veteran } as const;
+  const base = { mode, startCash: 2000, decideSec: 25, revealSec: 25, offerTtlSec: 90, leaderboard: 'partial', reputation: 'public', ending: 'fixed', pairing: 'free', pace: true, veteran } as const;
   // Jau žaidusiai klasei įvadas trumpesnis, o sutaupytos 3 minutės atitenka raundams.
   const tut = veteran ? 120 : 300;
   return mode === 'short'

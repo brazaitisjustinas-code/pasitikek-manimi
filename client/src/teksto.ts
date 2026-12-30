@@ -1,14 +1,67 @@
 import type { PlayerView } from '../../shared/view.ts';
-import { eur } from '../../shared/util.ts';
-export const ASK: Record<string, string> = { share: 'Noriu didesnės pelno dalies', stake: 'Noriu investuoti mažiau', contract: 'Noriu oficialios sutarties', deposit: 'Noriu užstato', talk: 'Prieik, pasikalbėkime' };
-export const REASON: Record<string, string> = { share: 'Netinka pelno dalis', risk: 'Per didelė rizika', trust: 'Trūksta garantijų', alt: 'Turiu geresnę alternatyvą', later: 'Gal kitą raundą' };
+import type { Mech } from '../../shared/types.ts';
+import { eur, kiek } from '../../shared/util.ts';
+export const ASK: Record<string, string> = { share: 'Noriu didesnės pelno dalies', stake: 'Noriu investuoti mažiau', contract: 'Noriu oficialios sutarties', deposit: 'Noriu užstato', talk: 'Prieik, pasikalbėkime gyvai' };
+export const REASON: Record<string, string> = { share: 'Netinka pelno dalis', risk: 'Per didelė rizika', trust: 'Noriu saugesnio susitarimo', alt: 'Turiu geresnį pasiūlymą', later: 'Gal kitą raundą' };
 export const PROMISE: Record<string, string> = { none: 'Be papildomo pažado', next: 'Kitą raundą dirbsime kartu', info: 'Pasidalysiu informacija', exclusive: 'Šį raundą su kitais nesitarsiu' };
-export const STATUS: Record<string, string> = { open: 'Galioja', signed: 'Pasirašyta', rejected: 'Atsisakyta', expired: 'Nebegalioja', cancelled: 'Atšaukta' };
-export const pendingFor = (v: PlayerView) => v.offers.filter(o => o.status === 'open' && !o.accepted.includes(v.me.id)).length + v.sides.filter(s => s.status === 'open' && s.toId === v.me.id).length;
-export function todo(v: PlayerView): { t: string; go?: string; cta?: string; urgent?: boolean } {
+export const STATUS: Record<string, string> = { open: 'Galioja', signed: 'Pasirašyta', rejected: 'Atsisakyta', expired: 'Laikas baigėsi', cancelled: 'Atšaukta' };
+
+/** Trumpi paaiškinimai prie „?“ mygtukų: sakinys, pavyzdys ir kaip tai vadina ekonomistai. */
+export const TERMS = {
+  turtas: { t: 'Kiek vertas tavo turtas', x: 'Sudėk turimus pinigus, verslų vertę ir tai, ką tau skolingi kiti. Tada atimk savo skolas.', e: 'Turi 1 500 €, verslą už 900 € ir 400 € skolą. Turtas vertas 2 000 €.', n: 'grynoji vertė' },
+  atideta: { t: 'Pinigai atidėti sandoriui', x: 'Kai pasirašai, tavo įdedami pinigai atidedami. Jei viskas pavyks, raundo pabaigoje jie sugrįš.', e: 'Turėjai 2 000 €, į projektą įdėjai 200 €. Kol raundas nesibaigė, gali leisti 1 800 €.', n: 'rezervuota investicija' },
+  atsarga: { t: 'Atsarginis pasiūlymas', x: 'Tiek tikrai gausi, jei šį raundą su niekuo nesusitarsi. Sudaręs sandorį šių pinigų negausi.', e: 'Atsarginis pasiūlymas yra 180 €. Sandoris, kuris duoda 150 €, tau neapsimoka.', n: 'BATNA' },
+  dalis: { t: 'Kokia verslo dalis priklauso tau', x: 'Kiek procentų verslo turi, tiek procentų pajamų ir gauni.', e: 'Tau priklauso 40 %. Verslas uždirbo 300 €, tu gavai 120 €.', n: 'nuosavybės dalis' },
+  verte: { t: 'Kiek verslas vertas dabar', x: 'Ilgai naudojamas verslas dažniausiai pamažu pinga. Ši suma įskaičiuojama į tavo turtą.', e: 'Už skalbyklą sumokėjai 700 €. Po trijų raundų ji verta 520 €, bet tuo metu jau gavai 450 € pajamų.', n: 'likutinė vertė' },
+  parduoti: { t: 'Kaip greitai galėsi atgauti pinigus', x: 'Verslą gali bet kada parduoti bankui. Bankas moka mažiau, nei verslas vertas, nes perka iš karto.', e: 'Verslas vertas 600 €, bankas už jį duoda 510 €.', n: 'likvidumas' },
+  graza: { t: 'Kiek uždirbai iš investuotų pinigų', x: 'Sudėk gautas pajamas ir dabartinę vertę, tada atimk kainą. Rezultatą palygink su kaina.', e: 'Sumokėjai 500 €, gavai 350 €, verslas dar vertas 300 €. Uždirbai 150 €, tai yra 30 %.', n: 'investicijos grąža arba ROI' },
+  sutartis: { t: 'Oficiali sutartis', x: 'Su sutartimi pažado sulaužyti negalima. Bet ji kainuoja ir nesaugo nuo nepavykusio projekto.', e: 'Sutartis kainuoja 40 €. Pasidaliję mokate po 20 €.', n: 'sutartis' },
+  uzstatas: { t: 'Užstatas', x: 'Abu atidedate vienodą sumą. Kas sulaužys pažadą, savo užstatą praras.', e: 'Užstatas 100 €. Laikeisi žodžio, tad jį atgauni.', n: 'užstatas' },
+  draudimas: { t: 'Draudimas', x: 'Jei projektas nepavyks, atgausi 75 % to, ką praradai. Nuo sulaužyto pažado draudimas nesaugo.', e: 'Praradai 200 €, draudimas grąžino 150 €.', n: 'draudimas' },
+  garantas: { t: 'Garantas', x: 'Trečias žmogus pažada savo pinigais: jei partneris sulaužys pažadą, sumokės jis.', e: 'Garantas atsako 100 €. Už tai jam sumoki 20 €.', n: 'garantija' },
+  reputacija: { t: 'Reputacija', x: 'Ji auga, kai laikaisi žodžio, ir krinta, kai jį sulaužai. Nuo jos priklauso atsarginis pasiūlymas ir sutarčių kaina.', e: 'Laikeisi žodžio: +5. Sulaužei pažadą: −20.', n: 'reputacija' },
+  tarpininkas: { t: 'Atlygis už pagalbą susitarti', x: 'Jei kas nors jus supažindino, galite jam sumokėti.', e: 'Klasės draugas surado tau partnerį. Abu jam sumokate po 25 €.', n: 'tarpininkavimas' },
+  istart: { t: 'Pinigai iš karto', x: 'Vienas partneris kitam sumoka pasirašydamas. Šie pinigai nebegrįžta, net jei projektas nepavyks.', e: 'Gauni 100 € dabar, bet sutinki su mažesne pelno dalimi.', n: 'išankstinis mokėjimas' },
+  palukanos: { t: 'Palūkanos', x: 'Tai kaina už pasiskolintus pinigus.', e: 'Pasiskolinai 400 € su 10 % palūkanomis. Grąžinsi 440 €.', n: 'palūkanos' },
+} as const;
+export type TermId = keyof typeof TERMS;
+
+export const opensAt = (v: PlayerView, m: Mech) => (v.mech[m] ? '' : v.opens[m] ? `Atsidarys ${v.opens[m]} raunde.` : 'Šiame žaidime to nebus.');
+export const incoming = (v: PlayerView) => v.offers.filter(o => o.status === 'open' && !o.accepted.includes(v.me.id));
+export const pendingFor = (v: PlayerView) => incoming(v).length + v.sides.filter(s => s.status === 'open' && s.toId === v.me.id).length;
+export const freeNow = (v: PlayerView) => v.phase === 'negotiate' && (v.me.primary || v.me.altAccepted);
+
+export interface Todo { t: string; go?: string; cta?: string; urgent?: boolean }
+/** Viena aiški užduotis: ką daryti dabar. left – kiek sekundžių liko derėtis. */
+export function todo(v: PlayerView, left = 999): Todo {
   if (v.pausedAt) return { t: 'Žaidimas pristabdytas. Pažiūrėk į mokytoją.' };
-  switch (v.phase) {
-    case 'negotiate': { const p = pendingFor(v); if (v.me.primary && p) return { t: v.offers.some(o => o.status === 'open' && o.second) ? 'Tau siūlo antrą sandorį.' : 'Tavo atsakymo laukia pasiūlymas.', go: 'pasiulymai', cta: 'Atsakyti', urgent: true }; if (v.me.primary && !v.mech.invest) return { t: 'Sandoris pasirašytas. Lauk derybų pabaigos.' }; if (v.me.primary) return { t: v.trade ? 'Susitarimas pasirašytas. Dar gali investuoti.' : 'Sandoris pasirašytas. Dar gali investuoti.', go: 'investicijos', cta: 'Investuoti' }; if (p) return { t: p === 1 ? 'Tavo atsakymo laukia pasiūlymas.' : `Tavo atsakymo laukia pasiūlymai: ${p}.`, go: 'pasiulymai', cta: 'Atsakyti', urgent: true }; if (v.offers.some(o => o.status === 'open')) return { t: 'Pasiūlymas išsiųstas. Prieik ir derėkis gyvai.', go: 'pasiulymai', cta: 'Peržiūrėti' }; if (v.me.lone) return { t: 'Visi kiti jau susitarė. Siūlyk antrą sandorį bet kuriam klasiokui.', go: 'projektai', cta: 'Siūlyti', urgent: true }; if (v.me.altAccepted) return { t: `Pasirinkai garantuotus ${eur(v.me.alt.amount)}. Dar gali persigalvoti.`, go: 'projektai', cta: 'Keisti' }; if (v.me.wantMatch) return { t: 'Ieškome tau partnerio. Kol kas pakalbėk su klasiokais.' }; return { t: 'Susirask partnerį ir susitarkite dėl sandorio.', go: 'projektai', cta: 'Projektai' }; }
-    case 'reveal': return { t: 'Raundas baigėsi. Aptarkite rezultatus.', go: 'sutartys', cta: 'Rezultatas' }; case 'decide': return { t: 'Partneriai priima slaptus sprendimus.' }; case 'midbreak': return { t: 'Pertrauka: aptariame pirmąją žaidimo pusę.' }; default: return { t: '' };
+  if (v.phase === 'reveal') return { t: 'Raundas baigėsi. Pasižiūrėk, kaip sekėsi.', go: 'sutartys', cta: 'Rezultatas' };
+  if (v.phase === 'midbreak') return { t: 'Pertrauka. Klasėje aptariate, kaip sekėsi iki šiol.' };
+  if (v.phase !== 'negotiate') return { t: '' };
+  const inc = incoming(v), n = pendingFor(v), side = n - inc.length;
+  if (v.me.primary) {
+    if (inc.length) return { t: inc.some(o => o.second) ? 'Tau siūlo antrą sandorį. Atsakyk.' : 'Turi pasiūlymą, į kurį dar neatsakei.', go: 'pasiulymai', cta: 'Atsakyti', urgent: true };
+    if (side) return { t: 'Kažkas siūlo tau atskirą sandorį.', go: 'pasiulymai', cta: 'Pažiūrėti', urgent: true };
+    if (left <= 30) return { t: 'Tuoj baigsis derybos. Pasiruošk slaptam sprendimui.' };
+    return { t: 'Jau susitarėte. Pažiūrėk, ką dar gali nuveikti.', go: 'laisva', cta: 'Ką daryti?' };
   }
+  if (inc.length) {
+    const o = inc[0], me = v.me.id;
+    if (inc.length > 1) return { t: `Gavai ${kiek(inc.length, 'pasiūlymą', 'pasiūlymus', 'pasiūlymų')}. Palygink juos.`, go: 'pasiulymai', cta: 'Palyginti', urgent: true };
+    if (o.prev && o.terms.shares[me] < o.prev.shares[me]) return { t: 'Partneris pasiūlė tau mažesnę pelno dalį. Sutinki?', go: 'pasiulymai', cta: 'Atsakyti', urgent: true };
+    if (o.prev) return { t: 'Partneris pakeitė sąlygas. Pažiūrėk, ar tinka.', go: 'pasiulymai', cta: 'Atsakyti', urgent: true };
+    return { t: 'Gavai pasiūlymą. Pažiūrėk, ar tau apsimoka.', go: 'pasiulymai', cta: 'Peržiūrėti', urgent: true };
+  }
+  if (side) return { t: 'Tavo atsakymo laukia pasiūlymas.', go: 'pasiulymai', cta: 'Atsakyti', urgent: true };
+  if (left <= 30) return { t: `Liko pusė minutės. Nesusitaręs gausi ${eur(v.me.alt.amount)}.`, go: 'projektai', cta: 'Projektai', urgent: true };
+  const mine = v.offers.filter(o => o.status === 'open').length;
+  if (mine) return { t: 'Pasiūlymas išsiųstas. Prieik prie partnerio ir pasitarkite.', go: 'pasiulymai', cta: 'Pažiūrėti' };
+  if (v.me.lone) return { t: 'Visi kiti jau susitarė. Gali pasiūlyti antrą sandorį bet kam.', go: 'projektai', cta: 'Siūlyti', urgent: true };
+  if (v.me.altAccepted) return { t: `Pasirinkai atsarginį pasiūlymą: ${eur(v.me.alt.amount)}. Dar gali persigalvoti.`, go: 'laisva', cta: 'Ką daryti?' };
+  if (v.me.wantMatch) return { t: 'Ieškome tau partnerio. Kol kas pakalbink klasės draugus.' };
+  if (v.card) return { t: 'Turi derybų kortelę. Susirask žmogų su priešinga kortele.', go: 'kortele', cta: 'Atidaryti' };
+  return { t: 'Susirask žmogų, su kuriuo norėtum pradėti verslą.', go: 'projektai', cta: 'Projektai' };
 }
+
+/** Kiek laiko nuo raundo rezultatų fazės pradžios telefonas ir projektorius laukia, kol kartu parodo rezultatus. */
+export const REVEAL_MS = 7000;
