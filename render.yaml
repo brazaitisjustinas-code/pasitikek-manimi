@@ -1,0 +1,17 @@
+# „Render“ paleidimo planas. Slaptos reikšmės įrašomos „Render“ skydelyje, ne čia.
+services:
+  - type: web
+    name: pasitikek-manimi
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /sveikata
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: MOKYTOJO_KODAS
+        sync: false
+      - key: DATABASE_URL
+        sync: false

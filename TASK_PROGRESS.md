@@ -1,0 +1,34 @@
+# Darbų eiga
+
+Atnaujinta 2026-12-30.
+
+## Įgyvendinta ir patikrinta
+
+- [x] Kambariai, 6 skaitmenų kodas, QR, slapti raktai, prisijungimas be paskyros
+- [x] Automatinis prisijungimas iš naujo; būsenos atkūrimas perkrovus serverį („PostgreSQL“ ir failai)
+- [x] Finansų variklis su dvejybiniu įrašu, atominiais veiksmais ir apsauga nuo pakartotų paspaudimų
+- [x] Dviejų ir trijų žmonių sandoriai, derybos, priešiniai pasiūlymai, slaptas sprendimas, atskleidimas
+- [x] Sutartys, užstatai, draudimas, garantai, tarpininkai, kompensacijos
+- [x] Ilgalaikės investicijos, periodinės pajamos, verslo valdymas, pardavimas, partnerių išpirkimas
+- [x] Aukcionai (atviri ir uždari), paskolos, verslo dalys, kainos ir atlyginimo derybos, slapti mokėjimai
+- [x] Informacijos birža, dokumentų perpardavimas, 16 vaidmenų gebėjimai, slaptos misijos
+- [x] Rinkos įvykiai, reputacija, avataro kūrimas, interaktyvus bandomasis sandoris
+- [x] Mokytojo skydas: laikas, etapai, grupės, žaidėjai, įvykiai, patarimai, operacijos, statistika, CSV
+- [x] Projektorius: patarimai kiekviename raunde, laikmatis, naujienos, statistika, rezultatai, įvertinimai, aptarimas
+- [x] Demonstracija su 6, 12, 24 arba 31 kompiuteriniu žaidėju, greičio keitimu ir visais trimis vaizdais
+- [x] 49 automatiniai testai, 15 strategijų simuliacijos, 32 telefonų apkrovos testas
+
+## Liko
+
+- [ ] Paleisti serverį viešame adrese ([DIEGIMAS.md](DIEGIMAS.md)) – reikia mokytojo paskyros
+- [ ] Išbandyti su tikra klase ir pagal tai patikslinti trukmes bei balansą
+- [ ] Išbandyti senesniuose telefonuose („iOS Safari“, „Android“); kol kas tikrinta tik „Chromium“ naršyklėje
+
+## Žinomos ribos
+
+- Veikia tik vienas serverio egzempliorius.
+- Nemokamo „Render“ plano sparta su 32 telefonais nematuota.
+- „Docker“ atvaizdas parašytas, bet nesurinktas ir neišbandytas.
+- Demonstracijoje kiti telefonai prisijungti negali, o perkrovus puslapį ji prasideda iš naujo.
+- Kompiuteriniai žaidėjai kalbėtis negali, todėl gyvų derybų demonstracija neparodo.
+- Kultūriniai derybų skirtumai perteikti išgalvotų užsakovų bendravimo stiliais, o ne tikromis tautomis, kad neatsirastų stereotipų.
