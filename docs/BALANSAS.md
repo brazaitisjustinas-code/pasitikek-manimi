@@ -2,7 +2,59 @@
 
 Simuliacijos paleidžiamos tuo pačiu varikliu kaip ir tikras žaidimas: `npm run sim -- <žaidimų> <žaidėjų> <short|long|abu> <sėkla>`. Kiekvieno žaidimo pabaigoje patikrinama, ar visas operacijų žurnalas subalansuotas ir ar nė vienas likutis neneigiamas.
 
-## Galutinis rezultatas
+## Antrosios versijos rezultatas (2026-12-31)
+
+Skaičius rodo, kiek kartų strategijos vidutinis turtas didesnis ar mažesnis už to paties žaidimo medianą. Žaidimai po 24 kompiuterinius žaidėjus.
+
+| Strategija | 45 min. (36 žaidimai) | 90 min. (18 žaidimų) |
+|---|---|---|
+| Oportunistas | 1,15 | 0,98 |
+| Laikosi žodžio, kol jo neapgauna du kartus | 1,14 | 0,87 |
+| Tik oficialios sutartys | 1,11 | 1,03 |
+| Atsako tuo pačiu | 1,08 | 1,03 |
+| Renkasi didelę riziką | 1,08 | 1,10 |
+| Kietas derybininkas | 1,06 | 1,14 |
+| Trijų žmonių koalicijos | 1,05 | 1,05 |
+| Kuo anksčiau investuoja | 1,05 | 1,22 |
+| Laikosi to paties partnerio | 1,03 | 1,17 |
+| Prekiauja informacija | 1,02 | 0,97 |
+| Atsargus | 1,02 | 1,07 |
+| Visada laikosi žodžio | 0,96 | 1,03 |
+| Neinvestuoja | 0,94 | 0,84 |
+| Vengia rizikos | 0,90 | 0,74 |
+| Tik investuoja | 0,89 | 0,78 |
+| Atsitiktinis | 0,86 | 0,82 |
+| Visada sulaužo žodį | 0,85 | 1,10 |
+| Nieko nedaro | 0,76 | 0,51 |
+
+Kiti rodikliai: turto mediana 4073 € ir 8574 €, lygiai per pusę pelną dalijasi apie 15 % sandorių, priešinis pasiūlymas pateikiamas kas ketvirtame, sutartis pasirašoma 58–59 % atvejų, kai ji jau atrakinta.
+
+- Retų strategijų imtys mažos (12 ir 6 žaidėjai), todėl jų skaičiai tarp paleidimų svyruoja maždaug ±0,15. Pavyzdžiui, „visada sulaužo žodį“ ilgame žaidime trijuose paleidimuose gavo 0,87, 0,98 ir 1,10.
+- Nė viena strategija nelaimi visada. Ilgame žaidime anksti investuoti apsimoka labiausiai (trijuose paleidimuose nuo 1,22 iki 1,42 medianos).
+- Su 6, 7, 15, 24, 25 ir 32 žaidėjais (po 4 žaidimus abiem trukmėmis) mediana trumpame žaidime buvo nuo 3944 iki 4624 €, ilgame nuo 8061 iki 9674 €.
+
+## Antrosios versijos pakeitimai
+
+| Pakeitimas | Kodėl |
+|---|---|
+| Dešimt derybų situacijų su skirtingais įnašais, dalimis ir tikslais | Anksčiau dauguma sandorių baigdavosi dalijimusi po lygiai |
+| Per brangus situacijos projektas proporcingai sumažinamas iki 80 % klasės pinigų medianos | Dalį „Perkamo verslo“ projektų ilgame žaidime galėjo sau leisti tik trys iš 23 mokinių |
+| Ilgo žaidimo verslų pajamų daugiklis sumažintas nuo 0,86 iki 0,80 | Ankstyva investicija per dažnai nulemdavo rezultatą |
+| Uždavinys laisvu metu moka 15 € ir tik kartą per raundą | Turi užimti laukiantį mokinį, bet nekeisti nugalėtojo |
+| Klasės užduotis kiekvienam duoda po 20 €, daugiausia du kartus per žaidimą | Visi gauna po lygiai, todėl vietos nesikeičia |
+
+## Ką gali patvirtinti tik tikri mokiniai
+
+Kompiuteriniai žaidėjai nesikalba, todėl simuliacija neatsako į šiuos klausimus:
+
+1. Ar per raundą spėjama pasikalbėti bent su dviem žmonėmis?
+2. Ar mokiniai derasi dėl nelygių dalių, ar vis tiek siūlo per pusę?
+3. Ar jie supranta skirtumą tarp „Tau siūlo“, „Reikia įdėti“ ir „Gali prarasti“?
+4. Kaip dažnai jie laužo žodį, kai partneris sėdi šalia?
+5. Ar uždaviniai laisvu metu neatitraukia nuo derybų?
+6. Ar vieno arba dviejų klausimų klasei per pamoką pakanka?
+
+## Pirmosios versijos rezultatas
 
 Skaičius rodo, kiek kartų strategijos vidutinė grynoji vertė didesnė ar mažesnė už to paties žaidimo medianą. Žaidimai po 18 žaidėjų.
 

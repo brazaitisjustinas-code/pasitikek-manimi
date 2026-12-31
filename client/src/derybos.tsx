@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Game } from '../../shared/engine.ts';
 import type { DealView, OfferView, PlayerView, ProjView } from '../../shared/view.ts';
+import { dealTotal } from '../../shared/view.ts';
 import type { Terms } from '../../shared/types.ts';
 import { RISK, SECTOR, TRAIT } from '../../shared/content/projects.ts';
 import { eur, kiek, split } from '../../shared/util.ts';
@@ -152,7 +153,6 @@ function Sign({ v, o, done }: { v: PlayerView; o: OfferView; done: () => void })
   return <div className="space-y-4"><h3 className="text-2xl font-semibold text-center leading-tight">{o.project.title}</h3><TermsSheet v={v} o={o} /><Insure v={v} p={o.project} stake={o.terms.stakes[v.me.id]} on={ins} set={setIns} /><DealMoney v={v} p={o.project} parties={o.parties} T={o.terms} insure={ins} fee={o.fee} second={o.second && v.me.primary} /><div className="h-14 border-b border-ink relative"><span className="absolute left-0 bottom-1 text-xs text-dim">Parašas</span><svg viewBox="0 0 220 60" className="h-full mx-auto" aria-hidden>{sig && <motion.path initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: .6 }} d="M20 44C36 8 52 14 46 36C44 52 66 14 78 22C86 28 72 46 90 40C104 34 106 22 122 26C134 30 122 46 142 40C160 34 168 24 200 30" fill="none" stroke="#24466B" strokeWidth="3" strokeLinecap="round" />}</svg></div><Err t={err} /><button className="btn btn-green w-full !min-h-13 !text-lg" disabled={busy || sig || c.total > v.money.cash} onClick={go}><Icon n="PenLine" />Pasirašau</button></div>;
 }
 /** Kiek iš viso davė sandoris: tie patys skaičiai, kurie įrašyti operacijose. */
-export const dealTotal = (d: DealView, me: string) => { const r = d.result!; return r.net[me] + (r.insurance[me] ?? 0) + (r.deposit[me] ?? 0) - d.fee - d.paid.ins - d.paid.broker - d.paid.gfee + d.paid.pay + d.needBonus; };
 function whyMine(d: DealView, me: string): { t: string; d: number }[] {
   const r = d.result!, st = d.terms.stakes, b = r.betrayers, A = r.actual; if (d.project.kind === 'recurring') return []; if (b.length === d.parties.length) return [{ t: d.parties.length === 2 ? 'Abu sulaužėte pažadą, todėl praradai pusę įdėtų pinigų' : 'Visi sulaužė pažadą, todėl praradai pusę įdėtų pinigų', d: r.net[me] }];
   if (!b.length) return [{ t: A >= 0 ? `Tavo dalis (${d.terms.shares[me]} %) iš ${eur(A)}` : 'Projektas nepavyko, praradai dalį įdėtų pinigų', d: r.net[me] }]; if (!b.includes(me)) return [{ t: 'Partneris sulaužė pažadą, todėl praradai įdėtus pinigus', d: r.net[me] }];

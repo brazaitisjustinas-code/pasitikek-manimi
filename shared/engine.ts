@@ -217,6 +217,12 @@ export class Game {
       case 'ilgalaikis': p.profit = r10(p.profit * .85); sc.follow = true; sc.shares = j([[50, 50], [45, 55], [55, 45]]); break;
       case 'pirkimas': { p.income = r10(p.income * 1.25); p.profit = r10(p.profit + S * .2); sc.stakes = two(.1); sc.min = [0, 0]; sc.shares = j([[15, 85], [20, 80], [30, 70]]); sc.pay = { dir: 'toOwner', amount: Math.max(50, r10(p.profit * .3)) }; const e = () => r10(p.income * (p.truth.fail ? .55 : p.truth.factor) * (.85 + this.rnd() * .3)); sc.est = [e(), e()]; break; }
     }
+    // Sandorį turi galėti sau leisti dauguma klasės. Per brangus projektas proporcingai sumažinamas, visos jo sumos lieka suderintos.
+    const cash = this.active.map(q => this.cash(q.id)).sort((x, y) => x - y), cap = Math.max(700, (cash[cash.length >> 1] ?? s.settings.startCash) * .8); const pays = (i: number) => sc.stakes[i] + (sc.pay && (sc.pay.dir === 'toOwner' ? i === 1 : i === 0) ? sc.pay.amount : 0);
+    const top = Math.max(...sc.stakes.map((_, i) => pays(i))); if (top > cap) {
+      const f = cap / top, z = (n: number) => Math.floor(n * f / 10) * 10; p.invest = z(p.invest); p.profit = z(p.profit); p.income = z(p.income); const T = p.invest * p.n, st = sc.stakes.map(z); const big = st.indexOf(Math.max(...st)); st[big] += T - sum(st); sc.stakes = st;
+      if (sc.max) sc.max = sc.max.map((m, i) => (m >= S ? T : Math.max(st[i], z(m)))); if (sc.pay) sc.pay.amount = z(sc.pay.amount); if (sc.need) sc.need = { amount: z(sc.need.amount), bonus: z(sc.need.bonus) }; if (sc.est) sc.est = [z(sc.est[0]), z(sc.est[1])];
+    }
     p.sc = sc;
   }
   dealProjects(p: Player, force3: boolean) {

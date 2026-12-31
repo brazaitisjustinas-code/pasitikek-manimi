@@ -8,7 +8,8 @@ import { ROLE } from '../../shared/content/roles.ts';
 import { eur, kiek } from '../../shared/util.ts';
 import { AvatarSvg } from './avatar.tsx';
 import { Countdown, Err, Help, Icon, Money, More, NumIn, Range, RiskTag, Sheet, Signed, Spark, Stat, Timer, useAct } from './ui.tsx';
-import { Compare, DealMoney, DealResult, dealTotal, Face, nm, OfferCard, OfferCreate, Outcomes, ProjectCard, ProjectDetail, RepTag, Row, TermsSheet } from './derybos.tsx';
+import { Compare, DealMoney, DealResult, Face, nm, OfferCard, OfferCreate, Outcomes, ProjectCard, ProjectDetail, RepTag, Row, TermsSheet } from './derybos.tsx';
+import { dealTotal } from '../../shared/view.ts';
 import { incoming, opensAt, STATUS } from './teksto.ts';
 import { levelOf, LEVELS, nextLevel } from './kabinetas.ts';
 export interface PP { v: PlayerView; go: (s: string, arg?: string) => void; arg?: string }

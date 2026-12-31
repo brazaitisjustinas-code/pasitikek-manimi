@@ -1,6 +1,6 @@
 # Pasitikėk manimi
 
-**Kiek kainuoja tavo pažadas?** Realaus laiko derybų ir verslo strategijos žaidimas 7–8 klasėms. Žaidžia 6–32 mokiniai savo telefonais, mokytojas (-a) valdo iš kompiuterio, projektoriuje visą laiką rodomi patarimai. Pamoka trunka 45 arba 90 minučių.
+Realaus laiko derybų ir verslo žaidimas 7–8 klasėms. Ekonomikos žinių nereikia. Žaidžia 6–32 mokiniai savo telefonais, mokytojas valdo iš kompiuterio, projektoriuje auga bendras klasės miestas ir rodomi derybų patarimai. Pamoka trunka 45 arba 90 minučių.
 
 | Kas | Kur |
 |---|---|
@@ -23,7 +23,7 @@ Kuriant: `npm run dev`, tada atidaryti http://localhost:5173.
 
 | Komanda | Paskirtis |
 |---|---|
-| `npm test` | 49 automatiniai testai: ekonomika, pilni žaidimai su 6, 7, 15, 24, 25 ir 32 žaidėjais abiem trukmėmis, serveris |
+| `npm test` | 85 automatiniai testai: ekonomika, derybų situacijos, privatumas, pilni žaidimai su 6, 7, 15, 24, 25 ir 32 žaidėjais abiem trukmėmis, serveris |
 | `npm run typecheck` | tipų patikra |
 | `npm run sim -- 60 18 short` | strategijų balanso simuliacija |
 | `npm run krova -- 12` | apkrovos testas: 32 telefonai, mokytojas ir projektorius |
@@ -36,6 +36,7 @@ Kuriant: `npm run dev`, tada atidaryti http://localhost:5173.
 - [Žaidimo būsenos modelis](docs/BUSENA.md)
 - [Finansinių skaičiavimų specifikacija](docs/FINANSAI.md)
 - [Dizaino sistema](docs/DIZAINAS.md)
+- [Antrosios versijos planas ir sprendimai](docs/PLANAS-2.md)
 - [Balansavimas ir jo pakeitimai](docs/BALANSAS.md)
 - [Atlikti darbai, likę darbai, žinomos problemos](TASK_PROGRESS.md)
 - [Diegimas](DIEGIMAS.md)
