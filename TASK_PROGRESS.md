@@ -1,8 +1,22 @@
 # Darbų eiga
 
-Atnaujinta 2026-12-30.
+Atnaujinta 2026-12-31. Antroji versija parengta šakoje, į tikrą serverį dar neįdiegta.
 
-## Įgyvendinta ir patikrinta
+## Antroji versija: įgyvendinta ir patikrinta
+
+- [x] Tekstai 12–15 metų mokiniams be ekonomikos terminų
+- [x] Dešimt derybų situacijų, pasiūlymų palyginimas, „Kodėl tiek“ paaiškinimas, kurį testai sutikrina su žurnalu
+- [x] Investicijų kortelės su atsipirkimu, laisvo laiko užsiėmimai ir uždaviniai
+- [x] Projektoriuje augantis miestas, klausimai klasei, sinchroniškas rezultatų atskleidimas
+- [x] Klasei rodoma tik dešimt pirmųjų; kai žodinių sandorių vienas ar du, sulaužyti pažadai neskelbiami
+- [x] Mokytojo žaidimo kūrimas dviem klausimais, skydas „Pamoka“, „Pagalba mokytojui“, laiko derinimas vėluojant
+- [x] Mokinio darbo stalas su penkiais kabineto lygiais
+- [x] „Kaip tau sekėsi derėtis?“ ir aptarimas su spėjimais
+- [x] 85 automatiniai testai, simuliacijos, 32 telefonų apkrova, peržiūra „Chromium“ naršyklėje nuo 320×568 iki 1920×1080
+
+## Pirmoji versija
+
+### Įgyvendinta ir patikrinta
 
 - [x] Kambariai, 6 skaitmenų kodas, QR, slapti raktai, prisijungimas be paskyros
 - [x] Automatinis prisijungimas iš naujo; būsenos atkūrimas perkrovus serverį („PostgreSQL“ ir failai)
@@ -20,14 +34,14 @@ Atnaujinta 2026-12-30.
 
 ## Liko
 
-- [ ] Paleisti serverį viešame adrese ([DIEGIMAS.md](DIEGIMAS.md)) – reikia mokytojo paskyros
+- [ ] Įdiegti antrąją versiją tikrame serveryje (tik savininkui leidus)
 - [ ] Išbandyti su tikra klase ir pagal tai patikslinti trukmes bei balansą
 - [ ] Išbandyti senesniuose telefonuose („iOS Safari“, „Android“); kol kas tikrinta tik „Chromium“ naršyklėje
 
 ## Žinomos ribos
 
 - Veikia tik vienas serverio egzempliorius.
-- Nemokamo „Render“ plano sparta su 32 telefonais nematuota.
+- Antrosios versijos sparta pačiame „Render“ dar nematuota; pirmoji su 32 imituotais telefonais veikė.
 - „Docker“ atvaizdas parašytas, bet nesurinktas ir neišbandytas.
 - Demonstracijoje kiti telefonai prisijungti negali, o perkrovus puslapį ji prasideda iš naujo.
 - Kompiuteriniai žaidėjai kalbėtis negali, todėl gyvų derybų demonstracija neparodo.
