@@ -1,27 +1,27 @@
 # Dizaino sistema
 
-**Idėja:** verslininko darbo stalas. Mokinys nemato valdymo skydelio – jis mato daiktus ant riešutmedžio stalo.
+**Idėja:** 16 bitų Vilnius prie upės vakare. Mokinys mato savo kabinetą palėpėje, kavinę, kurioje derasi, ir miestą, kuris auga kartu su klase. Visur kartojasi kepykla su riestainiu, šiltas langas ir upė.
 
 | Spalva | Kodas | Paskirtis |
 |---|---|---|
-| Tamsiai mėlyna | `#101C2C` | oda, antraštės, projektoriaus fonas |
-| Verslo mėlyna | `#24466B` | pagrindiniai mygtukai, diagramos |
-| Anglies | `#20272E` | tamsūs paviršiai |
-| Riešutmedis | `#68462F` | stalo paviršius |
-| Dramblio kaulo | `#F5F1E8` | popierius, dokumentai |
-| Aukso | `#C5A46B` | svarbiausias veiksmas, žalvario detalės |
-| Žalia | `#23845E` | pelnas, bendradarbiavimas |
-| Raudona | `#B74444` | nuostolis, išdavystė |
-| Pilka | `#87919C` | antraeilė informacija |
+| Nakties mėlyna | `#07142F` | fonas |
+| Skydelio mėlyna | `#142C54` | paviršiai |
+| Kontūro mėlyna | `#628AC9` | rėmeliai |
+| Kreminė | `#FFF3D2` | tekstas |
+| Auksinė | `#FFD15C` | svarbūs skaičiai, pasirinkta kortelė |
+| Žalia | `#61EFA0` | pagrindinis veiksmas (tamsus tekstas), pelnas |
+| Raudona | `#FF807C` | nuostolis, visada su minuso ženklu |
 
-**Šriftai:** „IBM Plex Serif“ antraštėms ir pinigų sumoms, „IBM Plex Sans“ tekstui. Abu palaiko lietuviškas raides ir įkelti į svetainę, todėl nieko nesiunčiama kitiems serveriams.
+**Šriftai:** „Vilnius 16“ (`client/src/sriftas/vilnius16.woff`) tik logotipui ir trumpoms antraštėms. Jis padarytas iš „Fira Sans Bold“ kontūrų skriptu `irankiai/sriftas.py`, todėl turi visas lietuviškas raides ir €. Licencija OFL. Visas kitas tekstas „Fira Sans“, telefone ne mažesnis kaip 16 px, antraeilės pastabos 14 px. Šriftai įkelti į svetainę.
 
-**Forma:** 2–3 px kampai, popieriaus krašto šešėlis, dvigubos linijos kaip sutartyse. Mygtukas turi apatinę briauną ir paspaudus nusileidžia.
+**Piešiniai:** `client/src/pix/`. Scenos iškirptos iš Justino pavyzdžių skriptu `irankiai/grafika.py <pavyzdžių aplankas> client/src/pix`, be mygtukų, sumų ir veidų. Viskas, kas keičiasi, piešiama atskirai: veikėjai, kompiuterio ekranas, iškabos, monetos, pašto vokas. Savo piešinys `s-energy.png` ir `s-factory.png`, taip pat gamykla ir vėjo jėgainės mieste.
 
-**Judesys:** antspaudas trenkia, vokas atsiplėšia, parašas nubrėžiamas, sumos perskaičiuojamos. Judesys tik paaiškina, kas įvyko. Gerbiamas sistemos nustatymas „mažiau judesio“, be to, jį galima įjungti žaidime.
+**Veikėjai:** `veikejas.ts` piešia pikselių veikėją iš 16 dalių. Tas pats veikėjas matomas portrete, kabinete ir kavinėje. 32 paruošti veidai. Išvaizda žaidimo neveikia.
 
-**Prieinamumas:** spalva niekada nėra vienintelis ženklas – šalia visada yra ženklas ir žodis (rizika rodoma ir stulpeliais, pinigai – su „+“ arba „−“). Mygtukai telefone ne mažesni kaip 40 px, svarbiausi – 46 px ir daugiau.
+**Rėmeliai ir mygtukai:** devynių dalių pikselių paveikslėliai `r-*.png`, klasės `.fr`, `.btn`, `.chip` faile `stilius.css`. Varpos puošia tik logotipą ir mokytojo antraštę.
 
-**Žmonės:** 16 keičiamų išvaizdos dalių, 28 paruošti avatarai. Išvaizda niekaip neveikia žaidimo. Vaidmenys su lytimi ar išvaizda nesiejami.
+**Judesys:** šviesa iškabose, pajamų moneta, laivas, dūmai. Gerbiamas sistemos nustatymas „mažiau judesio“, jį galima įjungti ir žaidime.
 
-**Projektorius:** vienas didelis patarimas per ekraną, dydžiai proporcingi ekranui. Jokių valdymo mygtukų, išskyrus klausimų vartymą aptarimo metu.
+**Prieinamumas:** spalva niekada nėra vienintelis ženklas. Mokytojo skyde būseną rodo ir piktograma. Mygtukai ne mažesni kaip 44 px.
+
+**Projektorius:** apie 70 % ekrano užima miestas, šalia patarimas arba balsavimas. Laikas matomas visada. Vardų balsavime nėra.

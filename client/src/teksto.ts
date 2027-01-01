@@ -65,3 +65,6 @@ export function todo(v: PlayerView, left = 999): Todo {
 
 /** Kiek laiko nuo raundo rezultatų fazės pradžios telefonas ir projektorius laukia, kol kartu parodo rezultatus. */
 export const REVEAL_MS = 7000;
+
+/** Po vieną derybų frazę kiekvienam raundui. Rodoma projektoriuje ir mokytojo skyde. */
+export const PHRASES = ['Ką tu galėtum įdėti ir ko už tai norėtum?', 'Jei aš sumokėsiu už sutartį, ar dalysimės po lygiai?', 'Dar noriu pasikalbėti su dviem žmonėmis. Grįšiu po minutės.', 'Galiu įdėti daugiau, jei gausiu 60 % pelno.', 'Kas tau svarbiau: didesnė dalis ar mažesnė rizika?', 'Praeitą raundą žodžio laikiausi. Ar šįkart užteks susitarti žodžiu?', 'Man siūlo 200 €. Ką gali pasiūlyti tu?', 'Jei bijai rizikuoti, abu palikime po 50 € užstato.', 'Kodėl prašai būtent tiek?', 'Sutinku su mažesne dalimi, jei 100 € gausiu iš karto.', 'Ko mums trūksta, kad susitartume?', 'Apibendrinkime: kas ką įdeda ir kas kiek gauna?'];

@@ -1,6 +1,19 @@
 # Darbų eiga
 
-Atnaujinta 2026-12-31. Antroji versija parengta šakoje, į tikrą serverį dar neįdiegta.
+Atnaujinta 2027-01-01. Naujas vaizdas (16 bitų Vilnius) parengtas šakoje, niekur nepaskelbtas.
+
+## Naujas vaizdas: įgyvendinta ir patikrinta
+
+- [x] Kabinetas, pasiūlymas, sprendimas, rezultatas, projektorius ir mokytojo skydas pagal penkis pavyzdžius
+- [x] Tie patys rėmeliai, šriftas ir veikėjai pradžioje, prisijungiant, kuriant veikėją, investicijose, biržoje ir pabaigoje
+- [x] Mokytojas gali atidaryti partnerio ieškančių mokinių sąrašą, o baigiant derybas per anksti paprašoma patvirtinti
+- [x] Balsavimas rodo ir balsų skaičių, ir procentus
+- [x] Patikrinta 360×800, 390×844, 1366×768, 1920×1080, 0, 1, 2 ir 6 pasiūlymai, trijų žmonių sandoris, 25 ir 32 žaidėjai, abi trukmės
+
+## Liko
+
+- [ ] Tikri telefonai, „Safari“ ir tikra klasė
+- [ ] Dailininko akis: energetikos ir gamybos piešiniai, gamykla ir jėgainės mieste, trečias žmogus kavinėje
 
 ## Antroji versija: įgyvendinta ir patikrinta
 
