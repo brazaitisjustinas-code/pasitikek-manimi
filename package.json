@@ -18,7 +18,7 @@
     "krova": "tsx sim/krova.ts"
   },
   "dependencies": {
-    "@fontsource/fira-sans": "^6.0.3",
+    "@fontsource-variable/recursive": "^6.0.2",
     "@tailwindcss/vite": "^4.3.5",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",

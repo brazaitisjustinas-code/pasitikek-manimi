@@ -15,6 +15,21 @@ Atnaujinta 2027-01-01. Naujas vaizdas (16 bitų Vilnius) parengtas šakoje, niek
 - [ ] Tikri telefonai, „Safari“ ir tikra klasė
 - [ ] Dailininko akis: energetikos ir gamybos piešiniai, gamykla ir jėgainės mieste, trečias žmogus kavinėje
 
+## „Finklasės“ išvaizda: įgyvendinta ir patikrinta
+
+- [x] Bendri stiliaus kintamieji, „Recursive“ šriftas, čekis, pikselių vietos ir avatarai (`docs/DIZAINAS.md`)
+- [x] Visas sandorio kelias, kiti mokinio puslapiai, mokytojo skydas ir projektorius
+- [x] Atvertas pasiūlymas laikomas pagal ID, todėl naujas laiškas jo nepakeičia
+- [x] Balsavimo skaičiai klasei siunčiami tik mokytojui leidus
+- [x] Projektorius negauna rajonų pajamų, o mažoje klasėje ir bendrų sumų, iš kurių matytųsi vieno žmogaus uždarbis
+- [x] 92 automatiniai testai; „Chromium“ 320 × 568, 360 × 800, 390 × 844, 1024 × 768 ir 1366 × 768
+
+Trūksta (žaisti netrukdo):
+
+- [ ] Tikras „Finklasės“ logotipo failas; kol kas pavadinimas užrašytas tekstu
+- [ ] Mokytojas negali sukurti savo balsavimo klausimo, tik rinktis iš paruoštų
+- [ ] Kepaliukas paduodamas tik maisto versluose; kitose srityse apie pajamas praneša tekstas ir šviesos
+
 ## Antroji versija: įgyvendinta ir patikrinta
 
 - [x] Tekstai 12–15 metų mokiniams be ekonomikos terminų

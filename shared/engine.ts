@@ -581,7 +581,7 @@ export class Game {
   /** Teisingas spėjimo variantas pagal tikrą rezultatą. */
   liveAnswer(q: LiveQ): number | null { if (q.kind !== 'guess' || this.s.phase !== 'reveal' && this.s.phase !== 'midbreak') return null; const v = this.liveMetric(q.metric!); if (!Object.values(this.s.deals).some(d => d.round === this.s.round && d.result)) return null; return q.metric === 'coop' ? (v < 50 ? 0 : v < 75 ? 1 : v < 95 ? 2 : 3) : q.metric === 'equal' ? (v < 25 ? 0 : v < 50 ? 1 : v < 75 ? 2 : 3) : q.metric === 'business' ? (v < 3 ? 0 : v < 6 ? 1 : 2) : q.metric === 'safe' ? (v === 0 ? 0 : v < 50 ? 1 : 2) : v === 0 ? 0 : v < 3 ? 1 : 2; }
   private tickLive(now: number): boolean {
-    const s = this.s, l = s.live; if (!l) return false; const q = LIVEQ[l.id]; let ch = false; if (l.open && l.endsAt && now >= l.endsAt) { l.open = false; l.show = q.kind !== 'guess'; ch = true; }
+    const s = this.s, l = s.live; if (!l) return false; const q = LIVEQ[l.id]; let ch = false; if (l.open && l.endsAt && now >= l.endsAt) { l.open = false; ch = true; }
     if (q.kind === 'goal' && l.open) { if (s.phase !== 'negotiate') { l.open = false; ch = true; } else if (this.liveMetric(q.metric!) - l.from >= q.target!(this.active.length)) { l.open = false; l.done = true; ch = true; if ((s.goalsPaid ?? 0) < 2) { s.goalsPaid = (s.goalsPaid ?? 0) + 1; this.active.forEach(p => { this.post('reward', 'Klasės užduotis įvykdyta', [['c:' + p.id, 20], ['w:rewards', -20]], now); this.note(p.id, 'money', 'Klasės užduotis įvykdyta', ['Visi gavote po 20 €.']); }); } } }
     if (q.kind === 'guess' && l.open && s.phase === 'reveal') { l.open = false; ch = true; } if (q.kind === 'guess' && !l.show && this.liveAnswer(q) !== null) { l.show = true; ch = true; }
     if (s.phase === 'negotiate' && l.round !== s.round) { s.live = null; ch = true; } return ch;
@@ -590,7 +590,7 @@ export class Game {
   // ——— Projektoriaus patarimai ———
   tipDeck(): string[] {
     const s = this.s; if (s.tips.topic) return TIPS.filter(t => t.topic === s.tips.topic).map(t => t.id); if (s.phase === 'lobby' || s.phase === 'tutorial') return TIPS.filter(t => t.topic === 'pasitikejimas').map(t => t.id); if (s.phase === 'midbreak' || s.phase === 'final' || s.phase === 'reflection') return TIPS.filter(t => t.cat === 'PAGALVOK').map(t => t.id);
-    const th = theme(s.settings.mode, Math.max(1, s.round)); const by = th.topics.map((t: Topic) => TIPS.filter(x => x.topic === t)); const out: string[] = []; for (let i = 0; out.length < 8 && i < 8; i++) for (const l of by) if (l[i] && out.length < 8) out.push(l[i].id); return out;
+    const th = theme(s.settings.mode, Math.max(1, s.round)); const by = th.topics.map((t: Topic) => TIPS.filter(x => x.topic === t)); const out: string[] = []; for (let i = 0; out.length < 4 && i < 8; i++) for (const l of by) if (l[i] && out.length < 4) out.push(l[i].id); return out;
   }
   currentTip(): string { return this.s.tips.queue[0] ?? this.tipDeck()[((this.s.tips.idx % this.tipDeck().length) + this.tipDeck().length) % this.tipDeck().length]; }
   nextTip(d: 1 | -1, now: number) {

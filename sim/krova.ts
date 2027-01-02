@@ -23,6 +23,8 @@ for (let r = 1; r <= ROUNDS; r++) {
   const d = P[r % N]; d.s.disconnect(); await wait(150); d.s.connect(); await ask(d.s, 'resume', { role: 'player', room: room.room, token: d.token });
   await act(T, 'next'); await wait(250); if (tv.phase === 'decide') { await Promise.all(P.map(p => p.v.deals.some(x => x.status === 'active' && !x.terms.contract) ? soft(act(p.s, 'decide', { choice: Math.random() < .8 ? 'c' : 'b' })) : null)); await wait(250); } if ((tv.phase as string) === 'decide') await act(T, 'next'); await wait(250); await act(T, 'next'); await wait(250);
 }
+// Paskutinis vaizdas kompiuteryje gali pasirodyti kiek vėliau nei po 250 ms, todėl jo palaukiame.
+for (let i = 0; i < 20 && (tv.phase as string) !== 'final'; i++) await wait(100);
 lat.sort((a, b) => a - b); const q = (x: number) => lat[Math.floor(lat.length * x)].toFixed(1); const deals = tv.stats!.deals; const leak = JSON.stringify(ev).match(/"(truth|missionId|token|realName|altAccepted)"/);
 console.log(`Žaidėjai: ${N}, raundai: ${ROUNDS}, fazė pabaigoje: ${tv.phase}, sandoriai: ${deals}`); console.log(`Atsakymo laikas: mediana ${q(.5)} ms, 95 % – ${q(.95)} ms, didžiausias ${lat.at(-1)!.toFixed(1)} ms (${lat.length} užklausų, atmesta pagal taisykles: ${refused})`); console.log(`Būsenos paketas telefonui: vidutiniškai ${(bytes / views / 1024).toFixed(1)} KB, didžiausias ${(max / 1024).toFixed(1)} KB (iki suspaudimo)`);
 if (tv.phase !== 'final' || deals < ROUNDS * 8 || leak) { console.error('NEPAVYKO', leak); process.exitCode = 1; } [T, E, ...P.map(p => p.s)].forEach(s => s.close()); await app?.close(); process.exit();

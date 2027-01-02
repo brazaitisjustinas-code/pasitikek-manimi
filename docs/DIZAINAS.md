@@ -1,27 +1,34 @@
 # Dizaino sistema
 
-**Idėja:** 16 bitų Vilnius prie upės vakare. Mokinys mato savo kabinetą palėpėje, kavinę, kurioje derasi, ir miestą, kuris auga kartu su klase. Visur kartojasi kepykla su riestainiu, šiltas langas ir upė.
+**Kryptis:** „Finklasė“ ir pikselių menas. Ekrane yra vienas klausimas, viena vieta, vieno žmogaus replika ir vienas popierinis čekis. Visa kita vieta lieka žalia.
 
-| Spalva | Kodas | Paskirtis |
+| Paskirtis | Spalva | Kintamasis (`client/src/stilius.css`) |
 |---|---|---|
-| Nakties mėlyna | `#07142F` | fonas |
-| Skydelio mėlyna | `#142C54` | paviršiai |
-| Kontūro mėlyna | `#628AC9` | rėmeliai |
-| Kreminė | `#FFF3D2` | tekstas |
-| Auksinė | `#FFD15C` | svarbūs skaičiai, pasirinkta kortelė |
-| Žalia | `#61EFA0` | pagrindinis veiksmas (tamsus tekstas), pelnas |
-| Raudona | `#FF807C` | nuostolis, visada su minuso ženklu |
+| Fonas | `#12493D` | `--ground` |
+| Antraštės ir tekstas | `#FFFFFF` | `--ink` |
+| Pagalbinis tekstas | `#CFE3DA` | `--dim` |
+| Pagrindinis veiksmas | `#FF5A80`, tekstas `#2B0310` | `--pink`, `.btn-pink` |
+| Čekis | `#FFFAF0`, tekstas `#1C1B22` | `.cekis`, `.popierius` |
+| Fokusas ir svarbus skaičius | `#FFDC80` | `--accent` |
 
-**Šriftai:** „Vilnius 16“ (`client/src/sriftas/vilnius16.woff`) tik logotipui ir trumpoms antraštėms. Jis padarytas iš „Fira Sans Bold“ kontūrų skriptu `irankiai/sriftas.py`, todėl turi visas lietuviškas raides ir €. Licencija OFL. Visas kitas tekstas „Fira Sans“, telefone ne mažesnis kaip 16 px, antraeilės pastabos 14 px. Šriftai įkelti į svetainę.
+Čekyje tie patys kintamieji įgauna tamsias reikšmes, todėl komponentams atskirų spalvų nereikia. Nenaudojame gradientų, šešėlių, neoninių rėmelių, pikselinių šriftų ir puošybinių ženkliukų.
 
-**Piešiniai:** `client/src/pix/`. Scenos iškirptos iš Justino pavyzdžių skriptu `irankiai/grafika.py <pavyzdžių aplankas> client/src/pix`, be mygtukų, sumų ir veidų. Viskas, kas keičiasi, piešiama atskirai: veikėjai, kompiuterio ekranas, iškabos, monetos, pašto vokas. Savo piešinys `s-energy.png` ir `s-factory.png`, taip pat gamykla ir vėjo jėgainės mieste.
+**Logotipas:** tikro „Finklasės“ logotipo failo saugykloje nėra, todėl `Logo` (`ui.tsx`) rašo pavadinimą tekstu. Gavus failą pakanka pakeisti šį vieną komponentą.
 
-**Veikėjai:** `veikejas.ts` piešia pikselių veikėją iš 16 dalių. Tas pats veikėjas matomas portrete, kabinete ir kavinėje. 32 paruošti veidai. Išvaizda žaidimo neveikia.
+**Šriftas:** „Recursive“ iš paketo `@fontsource-variable/recursive`, įkeltas į patį žaidimą. Licencija SIL OFL 1.1 (`node_modules/@fontsource-variable/recursive/LICENSE`, kopija `docs/RECURSIVE-OFL.txt`). Antraštės 850 storio ir MONO 0, čekis MONO 1 ir vienodo pločio skaitmenys. Atsarginiai šriftai `system-ui` ir `ui-monospace`.
 
-**Rėmeliai ir mygtukai:** devynių dalių pikselių paveikslėliai `r-*.png`, klasės `.fr`, `.btn`, `.chip` faile `stilius.css`. Varpos puošia tik logotipą ir mokytojo antraštę.
+**Čekis** (`Cekis`, `Eil`): derybų metu tai pasiūlymo juodraštis, po sandorio atsiskaitymas. Dalis „Jau aišku“ atskirta nuo „Gali būti“. Ta pati forma naudojama klasės rezultatams ir mokytojo suvestinei.
 
-**Judesys:** šviesa iškabose, pajamų moneta, laivas, dūmai. Gerbiamas sistemos nustatymas „mažiau judesio“, jį galima įjungti ir žaidime.
+**Išdėstymas** (`Sandoris` faile `derybos.tsx`, `.sandoris`): nuo 900 px pločio kairėje klausimas, vieta ir replika, dešinėje čekis. Telefone seka yra klausimas, vieta, replika, sumos, veiksmas. Žemame ekrane pirmiausia mažėja vieta.
 
-**Prieinamumas:** spalva niekada nėra vienintelis ženklas. Mokytojo skyde būseną rodo ir piktograma. Mygtukai ne mažesni kaip 44 px.
+**Pikseliai:** viskas nupiešta kodu, paveikslėlių failų nėra.
+- `pikseliai.ts`: dešimt vietų 144 × 54 tinklelyje ir miesto gatvė iš aštuonių pastatų.
+- `veikejas.ts`: 32 × 32 avatarai. Odos atspalvis, šukuosena, akys ir apranga keičiami atskirai ir žaidimo neveikia.
+- `scenos.tsx`: `Pikseliai` didina piešinį tik sveikais kartais. Jei ekrane lieka vietos, piešiama platesnė gatvė, o ne tempiamas vaizdas.
+- Tekstas ir sumos visada yra DOM, drobėje jų nėra.
 
-**Projektorius:** apie 70 % ekrano užima miestas, šalia patarimas arba balsavimas. Laikas matomas visada. Vardų balsavime nėra.
+**Būsenos:** uždarytos langinės reiškia, kad verslo dar nėra. Įkūrus verslą jos atsidaro ir lieka atidarytos kituose raunduose. Gavus kepyklos pajamų, savininkas trumpai mato paduodamą kepaliuką. Tą patį pasako tekstas.
+
+**Projektorius:** miesto gatvė, laikmatis, užduotis, kiek žaidėjų ieško partnerio, ir vienas patarimas, naujiena arba klausimas. Per raundą rodomi iki keturių patarimų. Sumų pagal rajoną projektorius negauna. Jei sudaryti mažiau nei trys sandoriai arba verslų turi mažiau nei trys žmonės, neskelbiama ir bendra suma, nes ji parodytų konkretaus žmogaus uždarbį.
+
+**Judesys ir prieinamumas:** gerbiamas `prefers-reduced-motion` ir žaidimo nustatymas „mažiau judesio“. Mygtukai bent 44 px, tekstas 16 px, trumpos pastabos 14 px. Fokusas visada matomas.
