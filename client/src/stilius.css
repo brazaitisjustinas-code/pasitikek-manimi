@@ -12,7 +12,7 @@ html { -webkit-text-size-adjust: 100%; background: #12493D; color-scheme: dark; 
 @media (min-width: 1700px) and (min-height: 900px) { html { font-size: 20px; } }
 button, a, input, select { -webkit-tap-highlight-color: transparent; } button { cursor: pointer; } button:disabled { cursor: not-allowed; }
 :focus-visible { outline: 3px solid #FFDC80; outline-offset: 3px; } .cekis :focus-visible, .popierius :focus-visible { outline-color: #12493D; }
-h1, h2, .logo { font-weight: 850; letter-spacing: -.035em; line-height: 1.02; } h3 { font-weight: 700; } .num { font-variant-numeric: tabular-nums; }
+h1, h2, .logo { font-weight: 850; letter-spacing: -.035em; line-height: 1.02; } h3 { font-weight: 700; } .num { font-variant-numeric: tabular-nums; } .logo { font-weight: 900; letter-spacing: -.03em; }
 .klausimas { font-size: clamp(2.1rem, min(5.3vw, 9.4vh), 5.1rem); letter-spacing: -.05em; line-height: .98; text-wrap: balance; overflow-wrap: break-word; }
 /* Mygtukai: kontūras, o svarbiausias ekrano veiksmas rožinis. */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 48px; padding: .5rem 1rem; font-weight: 650; font-size: 1.0625rem; line-height: 1.15; text-align: center; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 10px; }

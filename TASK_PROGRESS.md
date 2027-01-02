@@ -26,7 +26,7 @@ Atnaujinta 2027-01-01. Naujas vaizdas (16 bitų Vilnius) parengtas šakoje, niek
 
 Trūksta (žaisti netrukdo):
 
-- [ ] Tikras „Finklasės“ logotipo failas; kol kas pavadinimas užrašytas tekstu
+- [x] „Finklasės“ logotipas sutikrintas su finklase.lt: ten jis irgi užrašytas tekstu
 - [ ] Mokytojas negali sukurti savo balsavimo klausimo, tik rinktis iš paruoštų
 - [ ] Kepaliukas paduodamas tik maisto versluose; kitose srityse apie pajamas praneša tekstas ir šviesos
 

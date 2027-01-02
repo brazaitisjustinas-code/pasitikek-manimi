@@ -13,7 +13,7 @@
 
 Čekyje tie patys kintamieji įgauna tamsias reikšmes, todėl komponentams atskirų spalvų nereikia. Nenaudojame gradientų, šešėlių, neoninių rėmelių, pikselinių šriftų ir puošybinių ženkliukų.
 
-**Logotipas:** tikro „Finklasės“ logotipo failo saugykloje nėra, todėl `Logo` (`ui.tsx`) rašo pavadinimą tekstu. Gavus failą pakanka pakeisti šį vieną komponentą.
+**Logotipas:** svetainėje finklase.lt logotipas yra pavadinimas, parašytas „Recursive“ šriftu (storis 900, tarpai −0,03em). `Logo` (`ui.tsx`) rašo jį taip pat.
 
 **Šriftas:** „Recursive“ iš paketo `@fontsource-variable/recursive`, įkeltas į patį žaidimą. Licencija SIL OFL 1.1 (`node_modules/@fontsource-variable/recursive/LICENSE`, kopija `docs/RECURSIVE-OFL.txt`). Antraštės 850 storio ir MONO 0, čekis MONO 1 ir vienodo pločio skaitmenys. Atsarginiai šriftai `system-ui` ir `ui-monospace`.
 
