@@ -27,10 +27,11 @@ export const BAL = {
 };
 export const emptyStats = (): PlayerStats => ({ coop: 0, betray: 0, betrayed: 0, mutualBetray: 0, protectedDeals: 0, dealsDone: 0, partners: [], coopPartners: [], highWins: 0, threeDeals: 0, infoEarned: 0, infoBought: 0, docsSold: 0, maxShare: 0, coopWithLeader: 0, betrayedKnown: 0, restored: 0, batnaRatio: 0, passive: 0, sharesSold: 0, shareProfit: 0, brokerEarned: 0, sectors: [], repMax: 70, repMin: 70, recurringMax: 0, contractFees: 0, insuranceFees: 0, insurancePaid: 0, insuredDeals: 0, loansGiven: 0, loansRepaid: 0, abilityUsed: 0, altTaken: 0, lossRounds: 0, valueCreated: 0, auctionsWon: 0, tradesDone: 0, counters: 0, compensated: 0, dealProfit: 0, maxDealProfit: 0, payback: 0 });
 
-export const AV_MAX: Avatar = { skin: 8, face: 4, eyes: 5, eyeColor: 6, brows: 5, nose: 4, mouth: 5, hair: 18, hairColor: 10, beard: 6, glasses: 5, outfit: 8, suit: 9, shirt: 7, accessory: 7, bg: 8 };
+export const AV_MAX: Avatar = { skin: 8, face: 4, eyes: 5, eyeColor: 6, brows: 5, nose: 4, mouth: 5, hair: 18, hairColor: 12, beard: 6, glasses: 5, outfit: 9, suit: 13, shirt: 7, accessory: 9, bg: 8 };
 export const cleanAvatar = (a: any): Avatar => Object.fromEntries(Object.entries(AV_MAX).map(([k, m]) => [k, Math.max(0, Math.min(m - 1, Math.floor(Number(a?.[k]) || 0)))])) as unknown as Avatar;
 export const randomAvatar = (rnd: () => number): Avatar => {
   const a = Object.fromEntries(Object.entries(AV_MAX).map(([k, m]) => [k, Math.floor(rnd() * m)])) as unknown as Avatar;
+  if (a.hairColor > 8 && rnd() < .65) a.hairColor = Math.floor(rnd() * 8);
   if (rnd() < .6) a.beard = 0; if (rnd() < .6) a.glasses = 0; if (rnd() < .4) a.accessory = 0;
   return a;
 };

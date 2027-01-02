@@ -1,6 +1,34 @@
 # Darbų eiga
 
-Atnaujinta 2026-12-31. Antroji versija parengta šakoje, į tikrą serverį dar neįdiegta.
+Atnaujinta 2027-01-01. Naujas vaizdas (16 bitų Vilnius) parengtas šakoje, niekur nepaskelbtas.
+
+## Naujas vaizdas: įgyvendinta ir patikrinta
+
+- [x] Kabinetas, pasiūlymas, sprendimas, rezultatas, projektorius ir mokytojo skydas pagal penkis pavyzdžius
+- [x] Tie patys rėmeliai, šriftas ir veikėjai pradžioje, prisijungiant, kuriant veikėją, investicijose, biržoje ir pabaigoje
+- [x] Mokytojas gali atidaryti partnerio ieškančių mokinių sąrašą, o baigiant derybas per anksti paprašoma patvirtinti
+- [x] Balsavimas rodo ir balsų skaičių, ir procentus
+- [x] Patikrinta 360×800, 390×844, 1366×768, 1920×1080, 0, 1, 2 ir 6 pasiūlymai, trijų žmonių sandoris, 25 ir 32 žaidėjai, abi trukmės
+
+## Liko
+
+- [ ] Tikri telefonai, „Safari“ ir tikra klasė
+- [ ] Dailininko akis: energetikos ir gamybos piešiniai, gamykla ir jėgainės mieste, trečias žmogus kavinėje
+
+## „Finklasės“ išvaizda: įgyvendinta ir patikrinta
+
+- [x] Bendri stiliaus kintamieji, „Recursive“ šriftas, čekis, pikselių vietos ir avatarai (`docs/DIZAINAS.md`)
+- [x] Visas sandorio kelias, kiti mokinio puslapiai, mokytojo skydas ir projektorius
+- [x] Atvertas pasiūlymas laikomas pagal ID, todėl naujas laiškas jo nepakeičia
+- [x] Balsavimo skaičiai klasei siunčiami tik mokytojui leidus
+- [x] Projektorius negauna rajonų pajamų, o mažoje klasėje ir bendrų sumų, iš kurių matytųsi vieno žmogaus uždarbis
+- [x] 92 automatiniai testai; „Chromium“ 320 × 568, 360 × 800, 390 × 844, 1024 × 768 ir 1366 × 768
+
+Trūksta (žaisti netrukdo):
+
+- [x] „Finklasės“ logotipas sutikrintas su finklase.lt: ten jis irgi užrašytas tekstu
+- [ ] Mokytojas negali sukurti savo balsavimo klausimo, tik rinktis iš paruoštų
+- [ ] Kepaliukas paduodamas tik maisto versluose; kitose srityse apie pajamas praneša tekstas ir šviesos
 
 ## Antroji versija: įgyvendinta ir patikrinta
 

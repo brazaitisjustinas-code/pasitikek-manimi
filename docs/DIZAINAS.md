@@ -1,27 +1,34 @@
 # Dizaino sistema
 
-**Idėja:** verslininko darbo stalas. Mokinys nemato valdymo skydelio – jis mato daiktus ant riešutmedžio stalo.
+**Kryptis:** „Finklasė“ ir pikselių menas. Ekrane yra vienas klausimas, viena vieta, vieno žmogaus replika ir vienas popierinis čekis. Visa kita vieta lieka žalia.
 
-| Spalva | Kodas | Paskirtis |
+| Paskirtis | Spalva | Kintamasis (`client/src/stilius.css`) |
 |---|---|---|
-| Tamsiai mėlyna | `#101C2C` | oda, antraštės, projektoriaus fonas |
-| Verslo mėlyna | `#24466B` | pagrindiniai mygtukai, diagramos |
-| Anglies | `#20272E` | tamsūs paviršiai |
-| Riešutmedis | `#68462F` | stalo paviršius |
-| Dramblio kaulo | `#F5F1E8` | popierius, dokumentai |
-| Aukso | `#C5A46B` | svarbiausias veiksmas, žalvario detalės |
-| Žalia | `#23845E` | pelnas, bendradarbiavimas |
-| Raudona | `#B74444` | nuostolis, išdavystė |
-| Pilka | `#87919C` | antraeilė informacija |
+| Fonas | `#12493D` | `--ground` |
+| Antraštės ir tekstas | `#FFFFFF` | `--ink` |
+| Pagalbinis tekstas | `#CFE3DA` | `--dim` |
+| Pagrindinis veiksmas | `#FF5A80`, tekstas `#2B0310` | `--pink`, `.btn-pink` |
+| Čekis | `#FFFAF0`, tekstas `#1C1B22` | `.cekis`, `.popierius` |
+| Fokusas ir svarbus skaičius | `#FFDC80` | `--accent` |
 
-**Šriftai:** „IBM Plex Serif“ antraštėms ir pinigų sumoms, „IBM Plex Sans“ tekstui. Abu palaiko lietuviškas raides ir įkelti į svetainę, todėl nieko nesiunčiama kitiems serveriams.
+Čekyje tie patys kintamieji įgauna tamsias reikšmes, todėl komponentams atskirų spalvų nereikia. Nenaudojame gradientų, šešėlių, neoninių rėmelių, pikselinių šriftų ir puošybinių ženkliukų.
 
-**Forma:** 2–3 px kampai, popieriaus krašto šešėlis, dvigubos linijos kaip sutartyse. Mygtukas turi apatinę briauną ir paspaudus nusileidžia.
+**Logotipas:** svetainėje finklase.lt logotipas yra pavadinimas, parašytas „Recursive“ šriftu (storis 900, tarpai −0,03em). `Logo` (`ui.tsx`) rašo jį taip pat.
 
-**Judesys:** antspaudas trenkia, vokas atsiplėšia, parašas nubrėžiamas, sumos perskaičiuojamos. Judesys tik paaiškina, kas įvyko. Gerbiamas sistemos nustatymas „mažiau judesio“, be to, jį galima įjungti žaidime.
+**Šriftas:** „Recursive“ iš paketo `@fontsource-variable/recursive`, įkeltas į patį žaidimą. Licencija SIL OFL 1.1 (`node_modules/@fontsource-variable/recursive/LICENSE`, kopija `docs/RECURSIVE-OFL.txt`). Antraštės 850 storio ir MONO 0, čekis MONO 1 ir vienodo pločio skaitmenys. Atsarginiai šriftai `system-ui` ir `ui-monospace`.
 
-**Prieinamumas:** spalva niekada nėra vienintelis ženklas – šalia visada yra ženklas ir žodis (rizika rodoma ir stulpeliais, pinigai – su „+“ arba „−“). Mygtukai telefone ne mažesni kaip 40 px, svarbiausi – 46 px ir daugiau.
+**Čekis** (`Cekis`, `Eil`): derybų metu tai pasiūlymo juodraštis, po sandorio atsiskaitymas. Dalis „Jau aišku“ atskirta nuo „Gali būti“. Ta pati forma naudojama klasės rezultatams ir mokytojo suvestinei.
 
-**Žmonės:** 16 keičiamų išvaizdos dalių, 28 paruošti avatarai. Išvaizda niekaip neveikia žaidimo. Vaidmenys su lytimi ar išvaizda nesiejami.
+**Išdėstymas** (`Sandoris` faile `derybos.tsx`, `.sandoris`): nuo 900 px pločio kairėje klausimas, vieta ir replika, dešinėje čekis. Telefone seka yra klausimas, vieta, replika, sumos, veiksmas. Žemame ekrane pirmiausia mažėja vieta.
 
-**Projektorius:** vienas didelis patarimas per ekraną, dydžiai proporcingi ekranui. Jokių valdymo mygtukų, išskyrus klausimų vartymą aptarimo metu.
+**Pikseliai:** viskas nupiešta kodu, paveikslėlių failų nėra.
+- `pikseliai.ts`: dešimt vietų 144 × 54 tinklelyje ir miesto gatvė iš aštuonių pastatų.
+- `veikejas.ts`: 32 × 32 avatarai. Odos atspalvis, šukuosena, akys ir apranga keičiami atskirai ir žaidimo neveikia.
+- `scenos.tsx`: `Pikseliai` didina piešinį tik sveikais kartais. Jei ekrane lieka vietos, piešiama platesnė gatvė, o ne tempiamas vaizdas.
+- Tekstas ir sumos visada yra DOM, drobėje jų nėra.
+
+**Būsenos:** uždarytos langinės reiškia, kad verslo dar nėra. Įkūrus verslą jos atsidaro ir lieka atidarytos kituose raunduose. Gavus kepyklos pajamų, savininkas trumpai mato paduodamą kepaliuką. Tą patį pasako tekstas.
+
+**Projektorius:** miesto gatvė, laikmatis, užduotis, kiek žaidėjų ieško partnerio, ir vienas patarimas, naujiena arba klausimas. Per raundą rodomi iki keturių patarimų. Sumų pagal rajoną projektorius negauna. Jei sudaryti mažiau nei trys sandoriai arba verslų turi mažiau nei trys žmonės, neskelbiama ir bendra suma, nes ji parodytų konkretaus žmogaus uždarbį.
+
+**Judesys ir prieinamumas:** gerbiamas `prefers-reduced-motion` ir žaidimo nustatymas „mažiau judesio“. Mygtukai bent 44 px, tekstas 16 px, trumpos pastabos 14 px. Fokusas visada matomas.
